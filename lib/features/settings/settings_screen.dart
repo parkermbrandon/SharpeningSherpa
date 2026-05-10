@@ -437,6 +437,8 @@ class _SliderRow extends StatelessWidget {
             width: 110,
             child: Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: SsFontSize.body,
                 color: SsColors.ink,
