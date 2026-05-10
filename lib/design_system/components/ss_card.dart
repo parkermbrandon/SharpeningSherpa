@@ -24,6 +24,7 @@ class SsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      clipBehavior: Clip.antiAlias,
       padding: padding,
       decoration: BoxDecoration(
         color: color,

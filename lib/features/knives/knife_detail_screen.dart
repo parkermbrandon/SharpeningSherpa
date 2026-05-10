@@ -11,6 +11,7 @@ import '../../design_system/components/ss_section_header.dart';
 import '../../design_system/components/ss_status_pill.dart';
 import '../../design_system/tokens.dart';
 import '../history/history_models.dart';
+import '../history/session_quality.dart';
 import '../history/session_repository.dart';
 import '../home/suggested_knife.dart';
 import 'knife_repository.dart';
@@ -169,6 +170,7 @@ class _TagRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // null → never sharpened → treat as 0 days → not overdue.
     final overdue = (daysSinceSharpened(knife) ?? 0) >= 14;
     return Wrap(
       spacing: 8,
@@ -194,11 +196,14 @@ class _SpecStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final last = knife.lastSharpenedAt;
-    final lastCopy = last == null
+    final diffDays = last == null
+        ? null
+        : DateTime.now().toUtc().difference(last).inDays;
+    final lastCopy = diffDays == null
         ? '—'
-        : (DateTime.now().toUtc().difference(last).inDays == 0
+        : diffDays == 0
             ? 'Today'
-            : '${DateTime.now().toUtc().difference(last).inDays}d ago');
+            : '${diffDays}d ago';
     return SsCard(
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: IntrinsicHeight(
@@ -358,9 +363,9 @@ class _SessionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = (session.inBandFraction * 100).round();
-    final pillTone = pct >= 85
+    final pillTone = pct >= inBandGoodPct
         ? SsPillTone.good
-        : pct >= 70
+        : pct >= inBandWarnPct
             ? SsPillTone.warn
             : SsPillTone.bad;
     return Padding(

@@ -18,11 +18,6 @@ class SsListCard extends StatelessWidget {
       if (i > 0) rows.add(const Divider(height: 1, color: SsColors.hairline));
       rows.add(children[i]);
     }
-    return SsCard(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(SsRadius.card),
-        child: Column(children: rows),
-      ),
-    );
+    return SsCard(child: Column(children: rows));
   }
 }
