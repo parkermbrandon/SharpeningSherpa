@@ -77,7 +77,7 @@ class PlaceholderScreen extends StatelessWidget {
               ],
               const Spacer(),
               const Text(
-                'Placeholder — turn 2 wires real content.',
+                'Coming in a future turn.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: SsFontSize.caption,

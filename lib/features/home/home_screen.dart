@@ -534,7 +534,8 @@ class _SessionRow extends StatelessWidget {
     if (diff.inDays == 0) return 'Today';
     if (diff.inDays == 1) return 'Yesterday';
     if (diff.inDays < 7) return '${diff.inDays} days ago';
-    return '${(diff.inDays / 7).floor()} weeks ago';
+    final weeks = (diff.inDays / 7).floor();
+    return '$weeks ${weeks == 1 ? 'week' : 'weeks'} ago';
   }
 
   String _dur(Duration d) {
