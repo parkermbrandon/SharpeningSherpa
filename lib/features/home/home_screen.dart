@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../design_system/components/ss_card.dart';
+import '../../design_system/components/ss_error_banner.dart';
+import '../../design_system/components/ss_knife_photo.dart';
+import '../../design_system/components/ss_section_header.dart';
+import '../../design_system/components/ss_status_pill.dart';
 import '../../design_system/tokens.dart';
 import '../../routing/app_router.dart';
 import '../../services/ble/ble_providers.dart';
@@ -39,7 +44,7 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             _HeroContinueCard(knivesAsync: knivesAsync),
             const SizedBox(height: 28),
-            _SectionHeader(
+            SsSectionHeader(
               title: 'Your knives',
               trailing: 'See all',
               onTrailing: () => context.go(AppRoutes.knives),
@@ -50,7 +55,7 @@ class HomeScreen extends ConsumerWidget {
               child: _KnivesStrip(knivesAsync: knivesAsync),
             ),
             const SizedBox(height: 28),
-            const _SectionHeader(title: 'Recent sessions'),
+            const SsSectionHeader(title: 'Recent sessions'),
             const SizedBox(height: 12),
             _RecentSessionsCard(sessionsAsync: sessionsAsync),
           ],
@@ -172,7 +177,7 @@ class _HeroContinueCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return knivesAsync.when(
       loading: () => const SizedBox(height: 200),
-      error: (_, _) => const _ErrorBanner(message: 'Couldn\'t load knives.'),
+      error: (_, _) => const SsErrorBanner(message: 'Couldn\'t load knives.'),
       data: (knives) {
         final suggested = pickSuggestedKnife(knives);
         if (suggested == null) {
@@ -359,45 +364,6 @@ class _FirstRunHeroCard extends StatelessWidget {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.trailing, this.onTrailing});
-  final String title;
-  final String? trailing;
-  final VoidCallback? onTrailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: SsFontSize.h3,
-            fontWeight: FontWeight.w600,
-            color: SsColors.ink,
-          ),
-        ),
-        const Spacer(),
-        if (trailing != null)
-          GestureDetector(
-            onTap: onTrailing,
-            behavior: HitTestBehavior.opaque,
-            child: Text(
-              trailing!,
-              style: const TextStyle(
-                fontSize: SsFontSize.bodySm,
-                fontWeight: FontWeight.w500,
-                color: SsColors.steelDeep,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class _KnivesStrip extends StatelessWidget {
   const _KnivesStrip({required this.knivesAsync});
   final AsyncValue<List<Knife>> knivesAsync;
@@ -406,7 +372,7 @@ class _KnivesStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return knivesAsync.when(
       loading: () => const SizedBox.shrink(),
-      error: (_, _) => const _ErrorBanner(message: 'Couldn\'t load knives.'),
+      error: (_, _) => const SsErrorBanner(message: 'Couldn\'t load knives.'),
       data: (knives) {
         if (knives.isEmpty) {
           return const _EmptyCard(message: 'No knives yet. Add one to get started.');
@@ -450,14 +416,12 @@ class _KnifeShortcut extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
+            SsKnifePhoto(
               height: 72,
-              decoration: BoxDecoration(
-                color: knife.tone == KnifeTone.placeholder
-                    ? SsColors.bgCanvas
-                    : SsColors.surfaceSunk,
-                borderRadius: BorderRadius.circular(SsRadius.md2),
-              ),
+              radius: SsRadius.md2,
+              tone: knife.tone == KnifeTone.placeholder
+                  ? SsKnifePhotoTone.muted
+                  : SsKnifePhotoTone.regular,
             ),
             const SizedBox(height: 8),
             Text(
@@ -506,7 +470,7 @@ class _RecentSessionsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return sessionsAsync.when(
       loading: () => const SizedBox.shrink(),
-      error: (_, _) => const _ErrorBanner(message: 'Couldn\'t load sessions.'),
+      error: (_, _) => const SsErrorBanner(message: 'Couldn\'t load sessions.'),
       data: (sessions) {
         if (sessions.isEmpty) {
           return const _EmptyCard(
@@ -514,12 +478,8 @@ class _RecentSessionsCard extends StatelessWidget {
           );
         }
         final visible = sessions.take(3).toList();
-        return Container(
-          decoration: BoxDecoration(
-            color: SsColors.surface,
-            borderRadius: BorderRadius.circular(SsRadius.card),
-            border: Border.all(color: SsColors.hairline),
-          ),
+        return SsCard(
+          padding: EdgeInsets.zero,
           child: Column(
             children: [
               for (var i = 0; i < visible.length; i++) ...[
@@ -541,16 +501,11 @@ class _SessionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inBandPct = (session.inBandFraction * 100).round();
-    final pctColor = inBandPct >= _inBandGoodPct
-        ? SsColors.signalGood
+    final pillTone = inBandPct >= _inBandGoodPct
+        ? SsPillTone.good
         : inBandPct >= _inBandWarnPct
-            ? SsColors.signalWarn
-            : SsColors.signalBad;
-    final pctTint = inBandPct >= _inBandGoodPct
-        ? SsColors.signalGoodTint
-        : inBandPct >= _inBandWarnPct
-            ? SsColors.warnTint
-            : SsColors.badTint32;
+            ? SsPillTone.warn
+            : SsPillTone.bad;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: SsSpacing.s4_5, vertical: 14),
@@ -579,23 +534,7 @@ class _SessionRow extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: pctTint,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              '$inBandPct%',
-              style: TextStyle(
-                fontSize: SsFontSize.caption,
-                fontWeight: FontWeight.w600,
-                color: pctColor,
-                fontFamily: SsFontFamily.mono,
-                fontFeatures: SsFontFamily.monoFeatures,
-              ),
-            ),
-          ),
+          SsStatusPill(label: '$inBandPct%', tone: pillTone, mono: true),
         ],
       ),
     );
@@ -637,26 +576,3 @@ class _EmptyCard extends StatelessWidget {
   }
 }
 
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: SsColors.badTint32,
-        borderRadius: BorderRadius.circular(SsRadius.md2),
-      ),
-      child: Text(
-        message,
-        style: const TextStyle(
-          fontSize: SsFontSize.bodySm,
-          color: SsColors.signalBad,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-}
