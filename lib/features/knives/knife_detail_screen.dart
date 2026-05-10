@@ -12,6 +12,7 @@ import '../../design_system/components/ss_section_header.dart';
 import '../../design_system/components/ss_status_pill.dart';
 import '../../design_system/tokens.dart';
 import '../history/history_models.dart';
+import '../history/session_format.dart';
 import '../history/session_quality.dart';
 import '../history/session_repository.dart';
 import '../home/suggested_knife.dart';
@@ -381,7 +382,7 @@ class _SessionRow extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      _relative(session.startedAt),
+                      relative(session.startedAt),
                       style: const TextStyle(
                         fontSize: SsFontSize.body,
                         fontWeight: FontWeight.w600,
@@ -396,7 +397,7 @@ class _SessionRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${session.strokes} strokes · ${_dur(session.duration)}',
+                  '${session.strokes} strokes · ${formatDur(session.duration)}',
                   style: const TextStyle(
                     fontSize: SsFontSize.caption,
                     color: SsColors.inkMuted,
@@ -411,18 +412,4 @@ class _SessionRow extends StatelessWidget {
     );
   }
 
-  String _relative(DateTime when) {
-    final diff = DateTime.now().toUtc().difference(when);
-    if (diff.inDays == 0) return 'Today';
-    if (diff.inDays == 1) return 'Yesterday';
-    if (diff.inDays < 7) return '${diff.inDays} days ago';
-    final weeks = (diff.inDays / 7).floor();
-    return '$weeks ${weeks == 1 ? 'week' : 'weeks'} ago';
-  }
-
-  String _dur(Duration d) {
-    final m = d.inMinutes;
-    final s = d.inSeconds % 60;
-    return '${m}m ${s.toString().padLeft(2, '0')}s';
-  }
 }
