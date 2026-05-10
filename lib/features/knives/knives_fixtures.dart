@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../history/history_models.dart';
@@ -12,6 +14,29 @@ DateTime _now() => DateTime.now().toUtc();
 
 /// Default tolerance band, in degrees, used by every fixture session.
 const _defaultToleranceDeg = 1.0;
+
+/// Synthesize a ~100-sample bevel-angle series around [target] degrees.
+/// Noise stddev ~ tolerance * 0.3, with a modest low-frequency wander so
+/// the sparkline isn't flat. Deterministic per [seed] so rebuilds don't
+/// reshuffle the visualization.
+List<double> _synthBevelSeries({
+  required double target,
+  required double tolerance,
+  required int seed,
+  int samples = 100,
+}) {
+  final rng = Random(seed);
+  final wanderAmp = tolerance * 0.4;
+  final noiseScale = tolerance * 0.6;
+  final wanderPeriod = samples / 2.5; // 2.5 sine cycles across the session
+  return List<double>.generate(samples, (i) {
+    final wander = wanderAmp * sin((i / wanderPeriod) * 2 * pi);
+    // Box-Muller-ish — average of three uniforms approximates normal.
+    final n = (rng.nextDouble() + rng.nextDouble() + rng.nextDouble() - 1.5)
+        * noiseScale;
+    return target + wander + n;
+  });
+}
 
 /// Hand-authored knife profiles. Realistic brands, varied bevel geometry,
 /// and one knife with no sessions yet (acts as a "new" affordance source).
@@ -105,6 +130,10 @@ List<Knife> buildKnifeFixtures() {
 /// reference knives by id from [buildKnifeFixtures].
 List<Session> buildSessionFixtures() {
   final now = _now();
+
+  GritBreakdown gb(String label, int strokes, double inBand) =>
+      GritBreakdown(label: label, strokes: strokes, inBandFraction: inBand);
+
   return [
     _session(
       now: now,
@@ -119,6 +148,13 @@ List<Session> buildSessionFixtures() {
       maxDev: 1.85,
       target: 15.0,
       isBest: true,
+      bevelSeries: _synthBevelSeries(
+        target: 15.0, tolerance: _defaultToleranceDeg, seed: 1),
+      gritBreakdown: [
+        gb('#1000', 60, 0.94),
+        gb('#3000', 40, 0.91),
+        gb('#8000', 24, 0.88),
+      ],
     ),
     _session(
       now: now,
@@ -132,6 +168,13 @@ List<Session> buildSessionFixtures() {
       avgDev: 0.55,
       maxDev: 2.10,
       target: 12.0,
+      bevelSeries: _synthBevelSeries(
+        target: 12.0, tolerance: _defaultToleranceDeg, seed: 2),
+      gritBreakdown: [
+        gb('#400', 50, 0.79),
+        gb('#1000', 70, 0.91),
+        gb('#3000', 36, 0.88),
+      ],
     ),
     _session(
       now: now,
@@ -145,6 +188,13 @@ List<Session> buildSessionFixtures() {
       avgDev: 0.81,
       maxDev: 2.94,
       target: 16.0,
+      bevelSeries: _synthBevelSeries(
+        target: 16.0, tolerance: _defaultToleranceDeg, seed: 3),
+      gritBreakdown: [
+        gb('#1000', 90, 0.81),
+        gb('#3000', 68, 0.78),
+        gb('#8000', 40, 0.71),
+      ],
     ),
     _session(
       now: now,
@@ -158,6 +208,8 @@ List<Session> buildSessionFixtures() {
       avgDev: 0.69,
       maxDev: 2.40,
       target: 15.0,
+      bevelSeries: _synthBevelSeries(
+        target: 15.0, tolerance: _defaultToleranceDeg, seed: 4),
     ),
     _session(
       now: now,
@@ -171,6 +223,8 @@ List<Session> buildSessionFixtures() {
       avgDev: 1.10,
       maxDev: 3.40,
       target: 20.0,
+      bevelSeries: _synthBevelSeries(
+        target: 20.0, tolerance: _defaultToleranceDeg, seed: 5),
     ),
     _session(
       now: now,
@@ -253,6 +307,8 @@ Session _session({
   required double maxDev,
   required double target,
   bool isBest = false,
+  List<double> bevelSeries = const [],
+  List<GritBreakdown>? gritBreakdown,
 }) {
   return Session(
     id: id,
@@ -267,7 +323,8 @@ Session _session({
     isPersonalBest: isBest,
     targetAngleDeg: target,
     toleranceDeg: _defaultToleranceDeg,
-    gritBreakdown: null,
+    bevelSeries: bevelSeries,
+    gritBreakdown: gritBreakdown,
     note: null,
   );
 }
