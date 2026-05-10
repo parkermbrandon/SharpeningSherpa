@@ -5,9 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../../design_system/components/ss_card.dart';
 import '../../design_system/components/ss_filter_chip.dart';
 import '../../design_system/components/ss_kicker.dart';
+import '../../design_system/components/ss_list_card.dart';
 import '../../design_system/tokens.dart';
 import 'knife_repository.dart';
 import 'knives_models.dart';
+
+/// Bevel preset angles offered by the Add-knife screen, in degrees.
+const _presets = <double>[12, 15, 17.5, 20, 22, 25, 30];
+const _angleMin = 5.0;
+const _angleMax = 40.0;
+const _angleStep = 0.5;
 
 class AddKnifeScreen extends ConsumerStatefulWidget {
   const AddKnifeScreen({super.key, this.editingKnifeId});
@@ -19,11 +26,6 @@ class AddKnifeScreen extends ConsumerStatefulWidget {
 }
 
 class _AddKnifeScreenState extends ConsumerState<AddKnifeScreen> {
-  static const _presets = <double>[12, 15, 17.5, 20, 22, 25, 30];
-  static const _angleMin = 5.0;
-  static const _angleMax = 40.0;
-  static const _angleStep = 0.5;
-
   final _nameCtrl = TextEditingController();
   final _subCtrl = TextEditingController();
   final _steelCtrl = TextEditingController();
@@ -142,7 +144,7 @@ class _AddKnifeScreenState extends ConsumerState<AddKnifeScreen> {
         children: [
           const _PhotoSlot(),
           const SizedBox(height: 18),
-          _FormCard(
+          SsListCard(
             children: [
               _FormField(label: 'Name', controller: _nameCtrl, hint: 'Tojiro Petty'),
               _FormField(
@@ -235,21 +237,6 @@ class _PhotoSlot extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _FormCard extends StatelessWidget {
-  const _FormCard({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
-      if (i > 0) rows.add(const Divider(height: 1, color: SsColors.hairline));
-      rows.add(children[i]);
-    }
-    return SsCard(child: Column(children: rows));
   }
 }
 
@@ -385,12 +372,11 @@ class _PresetRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final presets = _AddKnifeScreenState._presets;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
-        for (final p in presets)
+        for (final p in _presets)
           SsFilterChip(
             label: '${p.truncateToDouble() == p ? p.toStringAsFixed(0) : p.toStringAsFixed(1)}°',
             selected: (p - angle).abs() < 0.01,
