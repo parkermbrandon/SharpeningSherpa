@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../design_system/components/ss_card.dart';
 import '../../design_system/components/ss_error_banner.dart';
 import '../../design_system/components/ss_knife_photo.dart';
+import '../../design_system/components/ss_list_card.dart';
 import '../../design_system/components/ss_section_header.dart';
 import '../../design_system/components/ss_status_pill.dart';
 import '../../design_system/tokens.dart';
@@ -478,15 +479,10 @@ class _RecentSessionsCard extends StatelessWidget {
           );
         }
         final visible = sessions.take(3).toList();
-        return SsCard(
-          child: Column(
-            children: [
-              for (var i = 0; i < visible.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: SsColors.hairline),
-                _SessionRow(session: visible[i]),
-              ],
-            ],
-          ),
+        return SsListCard(
+          children: [
+            for (final s in visible) _SessionRow(session: s),
+          ],
         );
       },
     );
