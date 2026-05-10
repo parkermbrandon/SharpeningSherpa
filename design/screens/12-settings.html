@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 12 · Settings</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base {
+    html, body { @apply bg-app-2 m-0 p-0 antialiased; }
+  }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    // ── Settings tab ─────────────────────────────────────────────────
+    // Profile + device card up top, then iOS-style grouped lists. Brass
+    // appears once (craft tier) so the screen has a quiet warmth.
+
+    // Toggle switch — steel-deep when on, ink alpha when off.
+    function Switch({ on }) {
+      return (
+        <span className={`relative flex-none w-[42px] h-[25px] rounded-full transition-colors
+                           ${on ? "bg-steel-deep" : "bg-ink-18"}`}>
+          <span className="absolute top-0.5 w-[21px] h-[21px] rounded-full bg-surface
+                           shadow-thumb transition-all"
+                style={{ left: on ? 19 : 2 }} />
+        </span>
+      );
+    }
+
+    // Grouped settings list — title kicker over a card of rows. Each row
+    // is one of: toggle, select (value + chev), nav (trail + chev).
+    function SettingsGroup({ title, rows }) {
+      return (
+        <div className="mt-4.5">
+          <div className="px-5.5 pb-2 text-kicker font-semibold uppercase
+                          tracking-kicker-wide text-ink-muted">
+            {title}
+          </div>
+          <div className="mx-4.5 bg-surface border border-hairline rounded-2xl-2 overflow-hidden">
+            {rows.map((r, i) => (
+              <div key={i}
+                   className={`flex items-center gap-2.5 px-4 py-3 min-h-[44px]
+                               ${i === 0 ? "" : "border-t border-hairline"}`}>
+                <div className="flex-1 min-w-0">
+                  <div className="text-body font-medium text-ink">{r.label}</div>
+                  {r.hint && <div className="mt-0.5 text-label text-ink-muted">{r.hint}</div>}
+                </div>
+                {r.kind === "toggle" && <Switch on={r.on} />}
+                {r.kind === "select" && (
+                  <span className="flex items-center gap-1 text-ink-soft text-body-sm">
+                    <span className="text-steel-deep font-medium">{r.value}</span>
+                    <IconChevR size={14} sw={1.7} className="text-ink-soft" />
+                  </span>
+                )}
+                {r.kind === "nav" && (
+                  <span className="flex items-center gap-1.5 text-ink-soft text-caption">
+                    {r.trail && <span>{r.trail}</span>}
+                    <IconChevR size={14} sw={1.7} className="text-ink-soft" />
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function SettingsScreen() {
+      return (
+        <div className="w-full h-full bg-app pt-14 pb-24 overflow-y-auto"
+             style={{ WebkitOverflowScrolling: "touch" }}
+             data-screen-label="12 Settings">
+
+          {/* Header */}
+          <div className="px-5.5 pt-2.5 pb-1">
+            <div className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+              Account
+            </div>
+            <div className="mt-1 text-h1-lg font-semibold tracking-tight-2 text-ink">
+              Settings
+            </div>
+          </div>
+
+          {/* Profile card */}
+          <div className="mx-4.5 mt-4 bg-surface border border-hairline rounded-2xl-2
+                          px-4 py-4 flex items-center gap-3.5">
+            <div className="w-13 h-13 rounded-full flex items-center justify-center
+                            text-body-xl font-semibold tracking-wide text-steel-deep"
+                 style={{ background: "linear-gradient(135deg, var(--steel-tint), #d6e3ec)" }}>
+              EM
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-body-xl font-semibold text-ink">Eli Marquez</div>
+              <div className="mt-0.5 text-caption text-ink-muted">
+                Apprentice · 14 sessions logged
+              </div>
+            </div>
+            <span className="bg-brass-tint text-brass px-2 py-1 rounded-tight
+                             text-meta-2 font-bold uppercase tracking-kicker-wide">
+              L2
+            </span>
+          </div>
+
+          {/* Device card */}
+          <div className="mx-4.5 mt-3 bg-surface border border-hairline rounded-2xl-2 overflow-hidden">
+            <div className="px-4 py-3.5 flex items-center gap-3 border-b border-hairline">
+              <div className="w-9.5 h-9.5 rounded-md-2 bg-ink text-parchment
+                              flex items-center justify-center"
+                   style={{ width: 38, height: 38 }}>
+                <IconBluetooth size={20} sw={1.7} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-body font-semibold text-ink">Sherpa Mark I</div>
+                <div className="mt-0.5 flex items-center gap-1.5 text-label text-ink-muted">
+                  <span className="w-1.5 h-1.5 rounded-full bg-good"></span>
+                  Connected · firmware 1.4.2
+                </div>
+              </div>
+              <span className="font-mono text-label text-ink-muted tracking-wide">87%</span>
+            </div>
+            <div className="px-4 py-3 flex justify-between items-center text-body-sm
+                            text-ink-2 font-medium">
+              <span>Recalibrate device</span>
+              <IconChevR size={16} className="text-ink-soft" />
+            </div>
+          </div>
+
+          {/* Sharpening preferences */}
+          <SettingsGroup title="Sharpening" rows={[
+            { kind: "select", label: "Default angle units", value: "Degrees" },
+            { kind: "select", label: "Live view metaphor", value: "Arc + bar",
+              hint: "What you see during sessions" },
+            { kind: "toggle", label: "Voice coaching", on: true },
+            { kind: "toggle", label: "Haptic out-of-band cue", on: true },
+            { kind: "toggle", label: "Keep screen awake", on: true },
+          ]} />
+
+          {/* Reminders */}
+          <SettingsGroup title="Reminders" rows={[
+            { kind: "toggle", label: "Touch-up reminders", on: true,
+              hint: "Notify when a knife is overdue" },
+            { kind: "select", label: "Cadence", value: "Every 3 weeks" },
+            { kind: "toggle", label: "Weekly recap", on: false },
+          ]} />
+
+          {/* Data */}
+          <SettingsGroup title="Data" rows={[
+            { kind: "nav", label: "Export sessions", trail: "CSV · JSON" },
+            { kind: "nav", label: "Apple Health",    trail: "Off" },
+            { kind: "nav", label: "Backup",          trail: "iCloud" },
+          ]} />
+
+          {/* About */}
+          <SettingsGroup title="About" rows={[
+            { kind: "nav", label: "Help & guides" },
+            { kind: "nav", label: "Send feedback" },
+            { kind: "nav", label: "Privacy" },
+          ]} />
+
+          {/* Version */}
+          <div className="pt-5 pb-1 text-center font-mono text-meta-lg
+                          text-ink-soft tracking-wide">
+            Sharpening Sherpa · v0.4.1 (build 218)
+          </div>
+
+          <TabBar active="settings" />
+        </div>
+      );
+    }
+
+    function Mount() {
+      return (
+        <IOSDevice width={402} height={874}>
+          <SettingsScreen />
+        </IOSDevice>
+      );
+    }
+    ReactDOM.createRoot(document.getElementById("root")).render(<Mount />);
+  </script>
+</body>
+</html>

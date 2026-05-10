@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 05 · Knives collection</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base {
+    html, body { @apply bg-app-2 m-0 p-0 antialiased; }
+  }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    function KnivesScreen() {
+      const knives = [
+        { id: 1, name: "Wüsthof Classic", sub: '8" Chef · German',   angle: 20.0, last: "12 days ago",  strokes: 1284 },
+        { id: 2, name: "Tojiro Petty",    sub: '6" Utility · VG-10', angle: 15.0, last: "4 days ago",   strokes:  432 },
+        { id: 3, name: "MAC Santoku",     sub: '6.5" · Japanese',    angle: 17.5, last: "28 days ago",  strokes:  718 },
+        { id: 4, name: "Opinel №8",       sub: "Folding · Carbon",   angle: 22.0, last: "2 months ago", strokes:   96, tone: "muted" },
+        { id: 5, name: "Misono UX10",     sub: '9.5" Sujihiki',      angle: 12.0, last: "Never",        strokes:    0, isNew: true },
+        { id: 6, name: "Victorinox",      sub: 'Paring 3.25"',       angle: 20.0, last: "6 days ago",   strokes:  218 },
+      ];
+
+      const chips = [
+        { label: "All", active: true },
+        { label: "Recent" },
+        { label: "Western" },
+        { label: "Japanese" },
+        { label: "Folding" },
+      ];
+
+      return (
+        <IOSDevice statusVariant="dark" indicatorVariant="dark">
+          <div className="w-full h-full bg-app pt-14 pb-28 overflow-y-auto">
+
+            {/* Header */}
+            <div className="px-5.5 pt-2.5 pb-1 flex items-center justify-between">
+              <div>
+                <div className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+                  Collection · 6
+                </div>
+                <div className="mt-1 text-h1 font-semibold tracking-tight-2 text-ink">
+                  Knives
+                </div>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-surface border border-hairline flex items-center justify-center text-ink-2">
+                <IconSearch size={18} sw={1.7} />
+              </div>
+            </div>
+
+            {/* Filter chips */}
+            <div className="flex gap-2 px-5.5 pt-4 pb-1 overflow-x-auto">
+              {chips.map((c, i) => (
+                <span
+                  key={i}
+                  className={
+                    "px-3.5 py-1.5 rounded-full text-caption font-medium whitespace-nowrap " +
+                    (c.active
+                      ? "bg-ink text-parchment"
+                      : "border border-hairline-2 text-ink-2")
+                  }
+                >
+                  {c.label}
+                </span>
+              ))}
+            </div>
+
+            {/* Grid */}
+            <div className="grid grid-cols-2 gap-3 px-4.5 pt-4 pb-2">
+              {knives.map(k => (
+                <a
+                  key={k.id}
+                  href="05-knife-detail.html"
+                  className="bg-surface border border-hairline rounded-2xl-2 p-2.5 flex flex-col no-underline"
+                >
+                  <div className="relative">
+                    <KnifePhoto height={104} radius={12} label={`KNIFE ${String(k.id).padStart(2, "0")}`} tone={k.tone || "default"} />
+                    {k.isNew && (
+                      <span className="absolute top-2 left-2 bg-brass-tint text-brass text-meta-2 font-bold uppercase px-1.5 py-0.5 rounded-tight tracking-kicker">
+                        New
+                      </span>
+                    )}
+                    <div className="absolute top-2 right-2 w-7 h-7 rounded-full bg-parchment-85 flex items-center justify-center shadow-thumb">
+                      <IconMore size={16} stroke="var(--ink-2)" />
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 text-body font-semibold tracking-tight-1 text-ink truncate">
+                    {k.name}
+                  </div>
+                  <div className="mt-0.5 text-kicker text-ink-muted truncate">
+                    {k.sub}
+                  </div>
+
+                  <div className="mt-2.5 pt-2.5 border-t border-hairline flex items-center justify-between">
+                    <div className="flex items-baseline gap-1">
+                      <span className="font-mono text-h3 font-semibold tracking-tight-3 text-steel-deep">
+                        {k.angle.toFixed(1)}
+                      </span>
+                      <span className="font-mono text-label text-steel">°</span>
+                    </div>
+                    <span className="text-meta-lg font-medium text-ink-soft">{k.last}</span>
+                  </div>
+                </a>
+              ))}
+
+              {/* Add card */}
+              <a
+                href="06-add-knife.html"
+                className="col-span-2 border border-dashed border-hairline-2 rounded-2xl-2 px-4 py-4.5 flex items-center gap-3.5 text-ink-muted no-underline"
+              >
+                <div className="w-9.5 h-9.5 rounded-full border border-hairline-2 flex items-center justify-center" style={{width: 38, height: 38}}>
+                  <IconPlus size={18} sw={1.8} />
+                </div>
+                <div>
+                  <div className="text-body font-semibold text-ink-2">Add a knife</div>
+                  <div className="mt-0.5 text-kicker">Photo, name, target bevel angle</div>
+                </div>
+              </a>
+            </div>
+
+            <TabBar active="knives" />
+          </div>
+        </IOSDevice>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<KnivesScreen />);
+  </script>
+</body>
+</html>

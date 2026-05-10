@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 01 · Onboarding intro</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base { html, body { @apply bg-app-2 m-0 p-0 antialiased; } }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    function OnboardingScreen() {
+      const promises = [
+        { kicker: "01", title: "See your bevel",   body: "Live to 0.1° on the edge of your blade." },
+        { kicker: "02", title: "Build the habit",  body: "A profile per knife. Touch-ups before the dullness." },
+        { kicker: "03", title: "Earn the patina",  body: "Milestones for the knives you keep coming back to." },
+      ];
+      return (
+        <div className="relative w-full h-full bg-app pt-14 pb-6 flex flex-col overflow-hidden"
+             data-screen-label="01 Onboarding">
+          {/* faint angle-mark motif top-right — design DNA echo */}
+          <svg width="380" height="380" viewBox="0 0 380 380"
+               className="absolute -top-30 -right-35 opacity-10 pointer-events-none text-ink"
+               style={{ top: -120, right: -140 }}>
+            <g stroke="currentColor" strokeWidth="0.8" fill="none">
+              <circle cx="190" cy="190" r="170" />
+              <circle cx="190" cy="190" r="130" />
+              <circle cx="190" cy="190" r="90" />
+              {Array.from({ length: 36 }).map((_, i) => {
+                const a = (i * 10) * Math.PI / 180;
+                const x1 = 190 + Math.cos(a) * 158, y1 = 190 + Math.sin(a) * 158;
+                const x2 = 190 + Math.cos(a) * 170, y2 = 190 + Math.sin(a) * 170;
+                return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />;
+              })}
+            </g>
+          </svg>
+
+          {/* Pagination dots */}
+          <div className="px-5.5 py-2 flex justify-center gap-1.5">
+            {[0, 1, 2].map(i => (
+              <span key={i}
+                    className={`h-1.5 rounded-full transition-[width] duration-200
+                                ${i === 0 ? "w-4.5 bg-ink" : "w-1.5 bg-hairline-2"}`} />
+            ))}
+          </div>
+
+          {/* Logomark + wordmark */}
+          <div className="mt-9 px-6.5 flex flex-col items-start">
+            <div className="flex items-center gap-2.5 text-kicker font-bold uppercase
+                            tracking-kicker-xl text-brass">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                <circle cx="11" cy="11" r="10" stroke="#A6822C" strokeWidth="1.4" />
+                <path d="M3 17 L11 5 L19 17" stroke="#A6822C" strokeWidth="1.6"
+                      strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                <circle cx="11" cy="14" r="1.4" fill="#A6822C" />
+              </svg>
+              Sharpening Sherpa
+            </div>
+          </div>
+
+          {/* Hero copy */}
+          <div className="relative px-6.5 pt-6.5">
+            <h1 className="m-0 text-[44px] font-semibold leading-[1.05] tracking-display-lg text-ink"
+                style={{ textWrap: "pretty" }}>
+              A patient<br/>guide to<br/>a sharp edge.
+            </h1>
+            <p className="m-0 mt-5 text-body-lg leading-snug text-ink-muted max-w-[320px]">
+              Clip the Sherpa to your blade. Sharpen at your own pace.
+              The angle, the strokes, the rhythm — we'll keep the count.
+            </p>
+          </div>
+
+          {/* Three quiet promises */}
+          <div className="mt-7 px-5.5 flex flex-col gap-2.5">
+            {promises.map((p, i) => (
+              <div key={i}
+                   className="bg-surface border border-hairline rounded-xl-2 px-4 py-3.5
+                              grid grid-cols-[44px_1fr] gap-3 items-start">
+                <span className="font-mono text-body font-semibold text-steel-deep
+                                 tracking-wide mt-0.5">{p.kicker}</span>
+                <div>
+                  <div className="text-btn font-semibold text-ink tracking-tight-1">{p.title}</div>
+                  <div className="mt-0.5 text-tab text-ink-muted leading-snug">{p.body}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* CTA */}
+          <div className="mt-auto px-4.5 pt-5">
+            <a href="02-pairing.html"
+               className="flex items-center justify-center gap-2.5 rounded-full
+                          bg-ink text-parchment py-4 no-underline
+                          text-body-lg font-semibold tracking-tight-1 shadow-hero">
+              Begin <IconChevR size={16} sw={2} />
+            </a>
+            <div className="mt-3 text-center text-tab text-ink-muted">
+              Have a Sherpa already?{" "}
+              <span className="text-steel-deep font-semibold">Sign in</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(
+      <IOSDevice width={402} height={874}><OnboardingScreen /></IOSDevice>
+    );
+  </script>
+</body>
+</html>

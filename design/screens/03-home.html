@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 03 · Home dashboard</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<!-- ── Load order ─────────────────────────────────────────────────────
+     1. tokens.css        — raw token values + body bg + photo-stripe class
+     2. Tailwind CDN      — initializes window.tailwind
+     3. tailwind.config   — overrides theme with our semantic tokens
+     4. React + ReactDOM  — UMD development builds
+     5. Babel standalone  — processes <script type="text/babel"> in order
+     6. ios-frame (babel) — exports IOSDevice on window
+     7. ui.jsx (babel)    — exports KnifePhoto, IconChevR, TabBar… on window
+     8. inline mount      — defines HomeScreen and renders it
+     ──────────────────────────────────────────────────────────────── -->
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  /* Doc-level chrome only — page background sits behind the iOS frame. */
+  @layer base {
+    html, body { @apply bg-app-2 m-0 p-0 antialiased; }
+  }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    // ── Home screen ──────────────────────────────────────────────────
+    function HomeScreen() {
+      const knives = [
+        { id: 1, name: 'Wüsthof Classic 8"', angle: 20.0, days: 12 },
+        { id: 2, name: 'Tojiro Petty 6"',    angle: 15.0, days:  4 },
+        { id: 3, name: 'MAC Santoku',        angle: 17.5, days: 28 },
+        { id: 4, name: 'Opinel №8',          angle: 22.0, days: 60 },
+      ];
+      const sessions = [
+        { id: 1, knife: 'Tojiro Petty 6"',    date: 'Tue',    strokes:  84, inBand: 92, dur: '11:42' },
+        { id: 2, knife: 'Wüsthof Classic 8"', date: 'Sun',    strokes: 126, inBand: 78, dur: '16:08' },
+        { id: 3, knife: 'MAC Santoku',        date: 'Apr 28', strokes: 102, inBand: 85, dur: '13:20' },
+      ];
+
+      return (
+        <div className="w-full h-full bg-app pt-14 pb-24 overflow-y-auto"
+             style={{ WebkitOverflowScrolling: "touch" }}
+             data-screen-label="03 Home">
+          {/* Device status row */}
+          <div className="flex items-center justify-between px-5.5 pt-2 pb-3.5">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-good shadow-good-halo"></span>
+              <span className="text-tab font-medium text-ink-2 tracking-tight-1">Sherpa S1 · Connected</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-ink-muted">
+              <IconBattery size={20} sw={1.4} />
+              <span className="font-mono text-caption text-ink-2">78%</span>
+            </div>
+          </div>
+
+          {/* Greeting */}
+          <div className="px-5.5 pt-1 pb-4.5">
+            <div className="text-body-sm text-ink-muted tracking-tight-1 mb-1">Friday morning</div>
+            <div className="text-h1 font-semibold tracking-tight-2 text-ink">Ready when you are.</div>
+          </div>
+
+          {/* Hero start card — steel-deep gradient */}
+          <div className="px-4.5">
+            <a href="09-sharpen.html"
+               className="relative block overflow-hidden rounded-4xl text-parchment
+                          bg-steel-card shadow-steel-card no-underline
+                          px-5.5 pt-5 pb-5.5">
+              {/* Faint angle marks */}
+              <svg width="220" height="220" viewBox="0 0 220 220"
+                   className="absolute -right-14 -top-10 opacity-20 text-parchment-16">
+                <g stroke="currentColor" strokeWidth="1" fill="none">
+                  <circle cx="110" cy="110" r="100" />
+                  <circle cx="110" cy="110" r="76" />
+                  <circle cx="110" cy="110" r="52" />
+                  {Array.from({ length: 24 }).map((_, i) => {
+                    const a = (i * 15) * Math.PI / 180;
+                    const x1 = 110 + Math.cos(a) * 90,  y1 = 110 + Math.sin(a) * 90;
+                    const x2 = 110 + Math.cos(a) * 100, y2 = 110 + Math.sin(a) * 100;
+                    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />;
+                  })}
+                </g>
+              </svg>
+
+              <div className="relative flex items-center justify-between">
+                <div className="text-kicker font-semibold uppercase tracking-kicker-xl text-parchment-60">
+                  Continue · Tojiro Petty 6"
+                </div>
+                <span className="font-mono text-label tracking-wide text-parchment-55">±2.0°</span>
+              </div>
+
+              <div className="relative mt-4.5 flex items-baseline gap-2.5">
+                <span className="font-mono text-num-2xl font-medium tracking-display-lg text-parchment leading-none">15.0</span>
+                <span className="font-mono text-h2 text-parchment-70">°</span>
+                <span className="ml-auto text-label font-medium uppercase tracking-kicker text-parchment-55">target</span>
+              </div>
+
+              <div className="relative mt-5 flex items-center justify-between">
+                <div className="text-body-sm leading-snug text-parchment-65">
+                  4 days since last pass.<br />
+                  <span className="text-parchment-85">Touch-up recommended.</span>
+                </div>
+                <span className="inline-flex items-center gap-2 rounded-full
+                                 bg-parchment text-steel-darker shadow-on-steel-btn
+                                 pl-4.5 pr-4 py-2.5
+                                 text-btn font-semibold tracking-tight-1">
+                  Start <IconPlay size={14} sw={2} />
+                </span>
+              </div>
+            </a>
+          </div>
+
+          {/* Knife shortcuts */}
+          <div className="mt-7">
+            <div className="px-5.5 pb-2.5 flex items-baseline justify-between">
+              <div className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+                Your knives
+              </div>
+              <a href="04-knives.html"
+                 className="text-tab font-medium text-steel-deep no-underline">See all</a>
+            </div>
+            <div className="px-5.5 pb-1.5 flex gap-2.5 overflow-x-auto">
+              {knives.map(k => (
+                <a key={k.id}
+                   href="05-knife-detail.html"
+                   className="flex-none w-[124px] bg-surface border border-hairline
+                              rounded-xl-2 p-2.5 no-underline">
+                  <KnifePhoto height={68} radius="rounded-sm-2" label={`#${k.id}`} />
+                  <div className="mt-2 text-tab font-semibold text-ink truncate">{k.name}</div>
+                  <div className="mt-0.5 flex items-baseline justify-between">
+                    <span className="font-mono text-caption font-semibold text-steel-deep">
+                      {k.angle.toFixed(1)}°
+                    </span>
+                    <span className="text-kicker-sm text-ink-soft">{k.days}d</span>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Recent sessions */}
+          <div className="mt-7">
+            <div className="px-5.5 pb-2.5 text-kicker font-semibold uppercase
+                            tracking-kicker-wide text-ink-muted">
+              Recent sessions
+            </div>
+            <div className="mx-4.5 bg-surface border border-hairline rounded-2xl-2 overflow-hidden">
+              {sessions.map((s, i) => {
+                const good = s.inBand >= 85;
+                return (
+                  <a key={s.id} href="10-summary.html"
+                     className={`grid grid-cols-[1fr_auto] items-center px-4 py-3
+                                 no-underline ${i === 0 ? "" : "border-t border-hairline"}`}>
+                    <div>
+                      <div className="text-body font-semibold text-ink">{s.knife}</div>
+                      <div className="mt-1 flex gap-2 items-center text-kicker text-ink-muted">
+                        <span>{s.date}</span>
+                        <span className="w-0.5 h-0.5 rounded-full bg-ink-soft"></span>
+                        <span className="font-mono">{s.strokes} strokes</span>
+                        <span className="w-0.5 h-0.5 rounded-full bg-ink-soft"></span>
+                        <span className="font-mono">{s.dur}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1
+                                        text-kicker font-semibold
+                                        ${good ? "bg-good-tint text-good" : "bg-warn-tint text-warn"}`}>
+                        <span className="font-mono">{s.inBand}%</span>
+                        <span className="text-meta-lg font-medium opacity-85">in band</span>
+                      </span>
+                      <IconChevR size={16} className="text-ink-soft" />
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="h-4"></div>
+          <TabBar active="home" />
+        </div>
+      );
+    }
+
+    // ── Mount ────────────────────────────────────────────────────────
+    function Mount() {
+      return (
+        <IOSDevice width={402} height={874}>
+          <HomeScreen />
+        </IOSDevice>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<Mount />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 07 · Add knife</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base {
+    html, body { @apply bg-app-2 m-0 p-0 antialiased; }
+  }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    function FormRow({ label, children, hairline, caret }) {
+      return (
+        <div className={
+          "px-4 py-3 flex items-center justify-between gap-3.5 relative " +
+          (hairline ? "border-t border-hairline" : "")
+        }>
+          <span className="text-label font-semibold uppercase tracking-kicker text-ink-muted" style={{ minWidth: 64 }}>{label}</span>
+          <div className="flex-1 text-right text-body-sm flex justify-end">{children}</div>
+          {caret && <span className="absolute right-4 top-1/2 -translate-y-1/2 w-0.5 h-3.5 bg-steel-deep" />}
+        </div>
+      );
+    }
+
+    function Stepper({ children, onClick }) {
+      return (
+        <div onClick={onClick}
+             className="w-11 h-11 rounded-full bg-surface-sunk border border-hairline flex items-center justify-center text-h2 text-ink-2 select-none">
+          {children}
+        </div>
+      );
+    }
+
+    function AddKnifeScreen() {
+      const [angle, setAngle] = React.useState(17.5);
+      const [bevel, setBevel] = React.useState("double");
+      const [type,  setType]  = React.useState("Chef");
+      const types = ["Chef", "Petty", "Santoku", "Paring", "Slicer", "Cleaver"];
+      const presets = [12, 15, 17.5, 20, 22, 25, 30];
+
+      return (
+        <IOSDevice statusVariant="dark" indicatorVariant="dark">
+          <div className="w-full h-full bg-app pt-14 overflow-y-auto relative">
+
+            {/* Top bar */}
+            <div className="px-4.5 pt-2.5 pb-1 flex items-center justify-between">
+              <a href="04-knives.html" className="text-btn font-medium text-ink-2 no-underline">Cancel</a>
+              <span className="text-label font-semibold uppercase tracking-kicker-xl text-ink-muted">
+                New knife · 1 of 1
+              </span>
+              <a href="04-knives.html" className="text-btn font-medium text-ink-soft no-underline">Save</a>
+            </div>
+
+            {/* Photo capture slot */}
+            <div className="px-4.5 pt-4">
+              <div className="relative h-42 rounded-2xl-2 bg-surface-sunk bg-stripes border-1.5 border-dashed border-hairline-2 flex flex-col items-center justify-center gap-2 text-ink-muted"
+                   style={{ height: 168, borderWidth: "1.5px" }}>
+                <div className="w-11 h-11 rounded-full bg-surface border border-hairline flex items-center justify-center text-steel-deep">
+                  <Icon size={20} sw={1.7}>
+                    <rect x="3" y="6" width="18" height="14" rx="2" />
+                    <circle cx="12" cy="13" r="3.5" />
+                    <path d="M9 6l2-2h2l2 2" />
+                  </Icon>
+                </div>
+                <div className="text-body-sm font-semibold text-ink-2">Add a photo</div>
+                <div className="text-label text-ink-soft">Camera · Library · Skip</div>
+              </div>
+            </div>
+
+            {/* Form */}
+            <div className="mx-4.5 mt-4 bg-surface border border-hairline rounded-2xl-2 overflow-hidden">
+              <FormRow label="Name" caret>
+                <span className="text-ink font-medium">Tojiro Petty</span>
+              </FormRow>
+              <FormRow label="Type" hairline>
+                <div className="flex gap-1.5 flex-wrap justify-end">
+                  {types.map(t => (
+                    <span key={t} onClick={() => setType(t)}
+                          className={
+                            "px-2.5 py-1 rounded-full text-caption font-medium " +
+                            (t === type ? "bg-ink text-parchment" : "border border-hairline-2 text-ink-2")
+                          }>{t}</span>
+                  ))}
+                </div>
+              </FormRow>
+              <FormRow label="Length" hairline>
+                <span className="font-mono text-ink-2">6.0″</span>
+              </FormRow>
+              <FormRow label="Steel" hairline>
+                <span className="text-ink-2">VG-10</span>
+              </FormRow>
+            </div>
+
+            {/* Hero: target angle */}
+            <div className="mx-4.5 mt-5 bg-surface border border-hairline rounded-4xl px-4 pt-5 pb-4.5 text-center relative">
+              <div className="text-label font-semibold uppercase tracking-kicker-wide text-ink-muted">
+                Target bevel angle
+              </div>
+
+              <div className="mt-3.5 flex items-center justify-center gap-5.5">
+                <Stepper onClick={() => setAngle(a => Math.max(5, +(a - 0.5).toFixed(1)))}>−</Stepper>
+                <div className="flex items-baseline gap-1">
+                  <span className="font-mono text-num-2xl font-semibold tracking-display-lg text-steel-deep leading-none">
+                    {angle.toFixed(1)}
+                  </span>
+                  <span className="font-mono text-h2 text-steel ml-0.5">°</span>
+                </div>
+                <Stepper onClick={() => setAngle(a => Math.min(40, +(a + 0.5).toFixed(1)))}>+</Stepper>
+              </div>
+
+              <div className="mt-1.5 font-mono text-label text-ink-soft tracking-kicker-tight">
+                {bevel === "double"
+                  ? `${angle.toFixed(1)}° per side · ${(angle * 2).toFixed(1)}° inclusive`
+                  : `${angle.toFixed(1)}° single bevel`}
+              </div>
+
+              {/* Preset wheel */}
+              <div className="mt-3.5 flex justify-center gap-1.5 overflow-x-auto">
+                {presets.map(p => {
+                  const on = Math.abs(p - angle) < 0.05;
+                  return (
+                    <span key={p} onClick={() => setAngle(p)}
+                          className={
+                            "px-3 py-1.5 rounded-md-2 font-mono text-kicker whitespace-nowrap " +
+                            (on
+                              ? "bg-steel-tint text-steel-deep border border-steel-tint font-semibold"
+                              : "border border-hairline text-ink-soft font-medium")
+                          }>{p}°</span>
+                  );
+                })}
+              </div>
+
+              {/* Bevel type segment */}
+              <div className="mt-4 flex p-0.5 bg-surface-sunk rounded-full border border-hairline">
+                {[
+                  { id: "double", label: "Double bevel" },
+                  { id: "single", label: "Single bevel" },
+                ].map(b => (
+                  <div key={b.id} onClick={() => setBevel(b.id)}
+                       className={
+                         "flex-1 text-center px-1.5 py-2 rounded-full text-tab font-medium " +
+                         (bevel === b.id ? "bg-surface text-ink shadow-thumb" : "text-ink-muted")
+                       }>{b.label}</div>
+                ))}
+              </div>
+            </div>
+
+            {/* Notes */}
+            <div className="mx-4.5 mt-4 bg-surface border border-hairline rounded-2xl-2 px-4 py-3.5">
+              <div className="text-label font-semibold uppercase tracking-kicker-wide text-ink-muted mb-1.5">
+                Notes · optional
+              </div>
+              <div className="text-body-sm text-ink-soft italic">
+                Honyaki, watch the kissaki near the tip.
+              </div>
+            </div>
+
+            {/* Save CTA */}
+            <div className="px-4.5 pt-5 pb-7">
+              <a href="04-knives.html"
+                 className="block bg-ink text-parchment py-4 rounded-full text-center text-body-lg font-semibold tracking-tight-1 shadow-btn no-underline">
+                Save knife
+              </a>
+            </div>
+          </div>
+        </IOSDevice>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<AddKnifeScreen />);
+  </script>
+</body>
+</html>

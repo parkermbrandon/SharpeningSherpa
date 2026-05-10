@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 02 · Pairing</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base { html, body { @apply bg-app-2 m-0 p-0 antialiased; } }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    const { useState, useEffect } = React;
+
+    function PairingScreen() {
+      const [t, setT] = useState(0);
+      useEffect(() => {
+        const id = setInterval(() => setT(x => (x + 1) % 240), 40);
+        return () => clearInterval(id);
+      }, []);
+
+      return (
+        <div className="relative w-full h-full pt-14 flex flex-col overflow-hidden
+                        text-parchment bg-steel-card"
+             data-screen-label="02 Pairing">
+          {/* Top row */}
+          <div className="px-5.5 pt-2 pb-1 flex items-center justify-between">
+            <span className="text-label font-semibold uppercase tracking-kicker-xl text-parchment-55">
+              Step 2 of 4
+            </span>
+            <span className="text-tab font-medium text-parchment-85">Skip</span>
+          </div>
+
+          {/* Title */}
+          <div className="px-6.5 pt-4">
+            <h1 className="m-0 text-h1 font-semibold leading-[1.15] tracking-display text-parchment">
+              Looking for your<br/>Sherpa.
+            </h1>
+            <p className="mt-2.5 text-body leading-snug text-parchment-65 max-w-[320px]">
+              Power on the clip and hold the button until the ring glows brass.
+            </p>
+          </div>
+
+          {/* Scan field */}
+          <div className="relative flex-1 flex items-center justify-center overflow-hidden">
+            {/* Concentric scan rings + static angle marks */}
+            <svg width="402" height="402" viewBox="0 0 402 402"
+                 className="absolute opacity-90 text-parchment">
+              <g fill="none" stroke="currentColor">
+                {[0, 1, 2].map(i => {
+                  const phase = ((t / 240) + i / 3) % 1;
+                  const r = 40 + phase * 160;
+                  const op = (1 - phase) * 0.45;
+                  return <circle key={i} cx="201" cy="201" r={r} strokeWidth="1" opacity={op} />;
+                })}
+                <g opacity="0.18">
+                  <circle cx="201" cy="201" r="190" strokeWidth="0.8" />
+                  {Array.from({ length: 36 }).map((_, i) => {
+                    const a = (i * 10) * Math.PI / 180;
+                    const x1 = 201 + Math.cos(a) * 178, y1 = 201 + Math.sin(a) * 178;
+                    const x2 = 201 + Math.cos(a) * 190, y2 = 201 + Math.sin(a) * 190;
+                    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth="0.8" />;
+                  })}
+                </g>
+              </g>
+            </svg>
+
+            {/* Found device card */}
+            <div className="relative w-[296px] flex items-center gap-3.5
+                            rounded-[20px] pl-4 pr-4.5 py-4.5
+                            border border-parchment-16
+                            backdrop-blur-md"
+                 style={{
+                   background: "rgba(244,239,229,0.06)",
+                   boxShadow: "0 24px 48px rgba(0,0,0,0.32)",
+                 }}>
+              {/* Device glyph */}
+              <div className="w-14 h-14 rounded-lg-2 flex items-center justify-center
+                              border border-parchment-16"
+                   style={{ background: "rgba(244,239,229,0.10)" }}>
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                  <rect x="6" y="9" width="24" height="18" rx="3"
+                        stroke="#F4EFE5" strokeWidth="1.4" />
+                  <circle cx="18" cy="18" r="3.5" fill="#A6822C" />
+                  <circle cx="18" cy="18" r="6" stroke="#A6822C" strokeWidth="0.8" opacity="0.5" />
+                </svg>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-kicker-sm font-semibold uppercase
+                                tracking-kicker-wide text-parchment-55">Found</div>
+                <div className="mt-0.5 text-body-xl font-semibold tracking-tight-1 text-parchment truncate">
+                  Sherpa S1
+                </div>
+                <div className="mt-0.5 font-mono text-kicker tracking-wide text-parchment-55">
+                  SN-A4F2 · −38 dBm
+                </div>
+              </div>
+              <div className="w-2 h-2 rounded-full bg-good"
+                   style={{ boxShadow: "0 0 0 4px rgba(94,143,102,0.25)" }}></div>
+            </div>
+          </div>
+
+          {/* CTA */}
+          <div className="px-4.5 pb-7">
+            <a href="03-home.html"
+               className="flex items-center justify-center gap-2 rounded-full
+                          bg-parchment text-steel-darker py-4 no-underline
+                          text-body-lg font-semibold tracking-tight-1"
+               style={{ boxShadow: "0 14px 28px rgba(0,0,0,0.28)" }}>
+              Connect Sherpa S1 <IconChevR size={16} sw={2} />
+            </a>
+            <div className="mt-3 text-center text-tab text-parchment-55">
+              Don't see it? <span className="text-parchment font-semibold">Pair manually</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(
+      <IOSDevice width={402} height={874}><PairingScreen /></IOSDevice>
+    );
+  </script>
+</body>
+</html>

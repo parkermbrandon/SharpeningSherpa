@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 10 · Live sharpening</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base {
+    html, body { @apply bg-app-2 m-0 p-0 antialiased; }
+  }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    function SharpenScreen() {
+      const [reading, setReading] = React.useState(19.3);
+      const [strokes]             = React.useState(38);
+      const [elapsed, setElapsed] = React.useState(247);
+      const target = 20.0;
+      const tol    = 2.0;
+
+      React.useEffect(() => {
+        const id = setInterval(() => {
+          setReading(() => {
+            const next = target + (Math.sin(Date.now() / 700) * 1.4) + (Math.random() - 0.5) * 0.5;
+            return Math.round(next * 10) / 10;
+          });
+        }, 120);
+        const t = setInterval(() => setElapsed(e => e + 1), 1000);
+        return () => { clearInterval(id); clearInterval(t); };
+      }, []);
+
+      const inBand = Math.abs(reading - target) <= tol;
+      const delta  = reading - target;
+      const sign   = delta >= 0 ? "+" : "−";
+      const fmtTime = (s) => `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+
+      // Arc geometry
+      const arcCx = 187, arcCy = 220, arcR = 150;
+      const startDeg = -210, endDeg = 30;
+      const minRead = 5, maxRead = 35;
+      const angToDeg = (a) => startDeg + ((a - minRead) / (maxRead - minRead)) * (endDeg - startDeg);
+      const polar = (deg, r) => {
+        const rad = (deg * Math.PI) / 180;
+        return { x: arcCx + Math.cos(rad) * r, y: arcCy + Math.sin(rad) * r };
+      };
+      const arcPath = (r, a1, a2) => {
+        const p1 = polar(a1, r), p2 = polar(a2, r);
+        const large = Math.abs(a2 - a1) > 180 ? 1 : 0;
+        const sweep = a2 > a1 ? 1 : 0;
+        return `M ${p1.x} ${p1.y} A ${r} ${r} 0 ${large} ${sweep} ${p2.x} ${p2.y}`;
+      };
+
+      const targDeg = angToDeg(target);
+      const readDeg = angToDeg(reading);
+      const bandLoDeg = angToDeg(target - tol);
+      const bandHiDeg = angToDeg(target + tol);
+
+      const ticks = [];
+      for (let a = 5; a <= 35; a += 1) {
+        const isMajor = a % 5 === 0;
+        const d = angToDeg(a);
+        const inner = polar(d, arcR - (isMajor ? 14 : 7));
+        const outer = polar(d, arcR);
+        ticks.push({ a, d, inner, outer, isMajor });
+      }
+
+      const targStart = polar(targDeg, arcR + 12);
+      const targEnd   = polar(targDeg, arcR - 28);
+      const targDot   = polar(targDeg, arcR + 18);
+      const tip       = polar(readDeg, arcR + 4);
+      const base1     = polar(readDeg + 90, 8);
+      const base2     = polar(readDeg - 90, 8);
+      const needleColorVar = inBand ? "var(--good)" : "var(--bad)";
+
+      // Glance bar
+      const N = 11, center = 5, perSeg = 1.0;
+      const litIndex = Math.max(0, Math.min(N - 1, Math.round(center + delta / perSeg)));
+      const inBandSeg = (i) => Math.abs(i - center) <= tol / perSeg;
+      const isTrail = (i) =>
+        (litIndex > center && i > center && i < litIndex) ||
+        (litIndex < center && i < center && i > litIndex);
+      const segColor = (i) => {
+        if (i === center) return "var(--steel-deep)";
+        if (i === litIndex) return inBand ? "var(--good)" : "var(--bad)";
+        if (inBandSeg(i)) return inBand ? "rgba(94,143,102,0.40)" : "rgba(94,143,102,0.22)";
+        if (isTrail(i)) return "rgba(182,84,71,0.32)";
+        return "rgba(27,30,34,0.10)";
+      };
+
+      const stats = [
+        { label: "Target",  value: target.toFixed(1),  unit: "°", cls: "text-steel-deep" },
+        { label: "Strokes", value: strokes,            unit: "",  cls: "text-ink" },
+        { label: "Time",    value: fmtTime(elapsed),   unit: "",  cls: "text-ink" },
+      ];
+
+      return (
+        <IOSDevice statusVariant="dark" indicatorVariant="dark">
+          <div className="w-full h-full bg-app pt-14 flex flex-col relative">
+
+            {/* Header */}
+            <div className="px-4.5 pt-2 pb-2.5 flex items-center justify-between">
+              <a href="07-pre-session.html" className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center no-underline">
+                <IconChevL size={18} stroke="var(--ink-2)" />
+              </a>
+              <div className="text-center">
+                <div className="text-body-sm font-semibold tracking-tight-1 text-ink">Tojiro Petty 6"</div>
+                <div className="mt-px text-meta-lg text-ink-muted tracking-kicker-tight">#1000 grit · left side</div>
+              </div>
+              <div className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center text-good">
+                <span className="w-1.5 h-1.5 rounded-full bg-good shadow-good-halo" style={{ width: 7, height: 7 }} />
+              </div>
+            </div>
+
+            {/* Arc dial + glance bar */}
+            <div className="flex-1 flex flex-col items-stretch justify-start relative pt-1">
+              <div className="flex justify-center">
+                <svg width="374" height="260" viewBox="0 0 374 260" className="block">
+                  <path d={arcPath(arcR, startDeg, endDeg)}
+                        stroke="rgba(27,30,34,0.07)" strokeWidth="14" fill="none" strokeLinecap="round" />
+                  <path d={arcPath(arcR, bandLoDeg, bandHiDeg)}
+                        stroke="var(--good-tint)" strokeWidth="14" fill="none" strokeLinecap="round" />
+
+                  {ticks.map(t => (
+                    <line key={t.a} x1={t.inner.x} y1={t.inner.y} x2={t.outer.x} y2={t.outer.y}
+                          stroke={t.isMajor ? "rgba(27,30,34,0.55)" : "rgba(27,30,34,0.18)"}
+                          strokeWidth={t.isMajor ? 1.4 : 1} strokeLinecap="round" />
+                  ))}
+                  {[5, 10, 15, 20, 25, 30, 35].map(a => {
+                    const p = polar(angToDeg(a), arcR - 30);
+                    return (
+                      <text key={a} x={p.x} y={p.y + 4}
+                            textAnchor="middle"
+                            fontFamily="var(--font-mono)"
+                            fontSize="10"
+                            fill={a === target ? "var(--steel-deep)" : "rgba(27,30,34,0.4)"}
+                            fontWeight={a === target ? 700 : 500}>
+                        {a}
+                      </text>
+                    );
+                  })}
+
+                  <g>
+                    <line x1={targStart.x} y1={targStart.y} x2={targEnd.x} y2={targEnd.y}
+                          stroke="var(--steel-deep)" strokeWidth="2.5" strokeLinecap="round" />
+                    <circle cx={targDot.x} cy={targDot.y} r="4" fill="var(--steel-deep)" />
+                  </g>
+
+                  <g>
+                    <polygon
+                      points={`${tip.x},${tip.y} ${base1.x},${base1.y} ${base2.x},${base2.y}`}
+                      fill={needleColorVar}
+                    />
+                    <circle cx={arcCx} cy={arcCy} r="14" fill="var(--surface)"
+                            stroke={needleColorVar} strokeWidth="3" />
+                  </g>
+                </svg>
+              </div>
+
+              <div className="flex-1" />
+              <div className="px-5.5">
+                <div className="flex items-center justify-between mb-3 text-meta-lg font-semibold uppercase tracking-kicker-xl text-ink-soft">
+                  <span>shallow</span>
+                  <span>steep</span>
+                </div>
+                <div className="grid items-center gap-2.5" style={{ gridTemplateColumns: `repeat(${N}, 1fr)` }}>
+                  {Array.from({ length: N }).map((_, i) => {
+                    const isLive   = i === litIndex;
+                    const isTarget = i === center;
+                    const h = isLive ? 64 : isTarget ? 52 : 28;
+                    return (
+                      <div key={i} className="rounded"
+                           style={{
+                             height: h,
+                             borderRadius: 5,
+                             background: segColor(i),
+                             boxShadow: isLive
+                               ? `0 0 16px ${inBand ? "rgba(94,143,102,0.55)" : "rgba(182,84,71,0.55)"}`
+                               : "none",
+                             transition: "background 90ms linear, height 90ms linear",
+                           }} />
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="flex-1" />
+
+              {/* Big readout overlay */}
+              <div className="absolute left-0 right-0 text-center pointer-events-none" style={{ top: 130 }}>
+                <div className="text-label font-semibold uppercase tracking-kicker-xl text-ink-muted">
+                  Live bevel
+                </div>
+                <div className="mt-1 flex items-baseline justify-center gap-1">
+                  <span className={
+                    "font-mono font-medium tracking-display-lg leading-none tabular-nums " +
+                    (inBand ? "text-ink" : "text-bad")
+                  } style={{ fontSize: 76 }}>
+                    {reading.toFixed(1)}
+                  </span>
+                  <span className={
+                    "font-mono " + (inBand ? "text-ink-muted" : "text-bad")
+                  } style={{ fontSize: 26 }}>°</span>
+                </div>
+                <div className={
+                  "mt-1 text-body-sm font-semibold tracking-kicker-tight " +
+                  (inBand ? "text-good" : "text-bad")
+                }>
+                  {inBand ? "IN BAND" : (delta > 0 ? "TOO STEEP" : "TOO SHALLOW")}
+                  <span className="font-mono ml-2 text-ink-muted font-medium">
+                    {sign}{Math.abs(delta).toFixed(1)}°
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Stats row */}
+            <div className="mx-4.5 mb-3.5 grid grid-cols-3 bg-surface border border-hairline rounded-2xl-2 overflow-hidden">
+              {stats.map((s, i) => (
+                <div key={i} className={"py-3 px-3.5 text-center " + (i > 0 ? "border-l border-hairline" : "")}>
+                  <div className="text-meta-lg font-semibold uppercase tracking-kicker text-ink-muted">{s.label}</div>
+                  <div className="mt-1 flex justify-center items-baseline gap-0.5">
+                    <span className={"font-mono text-h2 font-semibold tracking-tight-3 " + s.cls}>{s.value}</span>
+                    {s.unit && <span className="font-mono text-caption text-ink-muted">{s.unit}</span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Action row */}
+            <div className="px-4.5 pb-7 grid items-center gap-2.5" style={{ gridTemplateColumns: "1fr 96px" }}>
+              <div className="flex items-center justify-center gap-2.5 bg-ink text-parchment py-4 rounded-full text-body-lg font-semibold tracking-tight-1 shadow-btn">
+                <IconPause size={16} sw={2} />
+                Pause
+              </div>
+              <a href="10-summary.html"
+                 className="flex items-center justify-center bg-surface border border-hairline text-bad py-4 rounded-full text-body-lg font-semibold no-underline">
+                End
+              </a>
+            </div>
+          </div>
+        </IOSDevice>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<SharpenScreen />);
+  </script>
+</body>
+</html>

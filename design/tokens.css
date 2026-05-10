@@ -1,0 +1,53 @@
+/* Sharpening Sherpa — design tokens */
+:root {
+  /* Surface palette — warm parchment */
+  --bg-canvas: #ECE6D9;
+  --bg-app: #F6F2EA;
+  --bg-app-2: #EFEAE0;
+  --surface: #FFFFFF;
+  --surface-sunk: #F2EEE5;
+
+  /* Ink */
+  --ink: #1B1E22;
+  --ink-2: #2C3036;
+  --ink-muted: #6B6962;
+  --ink-soft: #98948B;
+  --hairline: rgba(27, 30, 34, 0.08);
+  --hairline-2: rgba(27, 30, 34, 0.14);
+
+  /* Steel blue (primary) */
+  --steel: #426E8A;
+  --steel-deep: #2B4D63;
+  --steel-tint: #E1EBF1;
+
+  /* Brass (warm craft accent — sparingly) */
+  --brass: #A6822C;
+  --brass-tint: #F1E9D2;
+
+  /* Signal */
+  --signal-good: #5E8F66;
+  --signal-good-tint: #DCE8DC;
+  --signal-warn: #C58A2D;
+  --signal-bad: #B65447;
+
+  /* Type */
+  --font-ui: "Geist", "Söhne", -apple-system, system-ui, sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+}
+
+html, body { background: var(--bg-canvas); margin: 0; }
+* { box-sizing: border-box; }
+body { font-family: var(--font-ui); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+/* tabular numerals everywhere by default for data */
+.mono { font-family: var(--font-mono); font-feature-settings: "tnum" 1, "ss01" 1; }
+.tnum { font-feature-settings: "tnum" 1; }
+
+/* Knife photo placeholder — diagonal stripes */
+.photo-placeholder {
+  background-image:
+    repeating-linear-gradient(135deg,
+      rgba(27,30,34,0.05) 0 6px,
+      rgba(27,30,34,0.00) 6px 14px);
+  background-color: var(--surface-sunk);
+}

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 11 · History</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base {
+    html, body { @apply bg-app-2 m-0 p-0 antialiased; }
+  }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    // ── History tab ──────────────────────────────────────────────────
+    // Date-organized log of all sessions. Top: a 12-week activity heatmap.
+    // Below: chips + grouped session cards.
+    function HistoryScreen() {
+      // 12 × 7 = 84 cells, sparse activity. Last few cells fixed so today
+      // and the recent trail always look right.
+      const cells = React.useMemo(() => {
+        const out = [];
+        for (let i = 0; i < 84; i++) {
+          const r = Math.random();
+          let v = 0;
+          if (r > 0.86) v = 3;
+          else if (r > 0.78) v = 2;
+          else if (r > 0.68) v = 1;
+          out.push(v);
+        }
+        out[83] = 3;
+        out[82] = 2;
+        out[76] = 3;
+        return out;
+      }, []);
+
+      // Heatmap intensity → token-driven color. Levels 1/2 are alpha
+      // washes of steel; level 3 is steel-deep itself.
+      const cellColor = (v) => ({
+        0: "var(--hairline)",
+        1: "rgba(66,110,138,0.30)",
+        2: "rgba(66,110,138,0.55)",
+        3: "var(--steel-deep)",
+      }[v]);
+
+      const groups = [
+        {
+          heading: "This week",
+          total: "3 sessions · 248 strokes",
+          sessions: [
+            { time: "Today · 7:42 AM", knife: 'Tojiro Petty 6"',    inBand: 92, strokes: 84,  dur: "11:42", best: true },
+            { time: "Tue · 6:18 PM",   knife: 'Wüsthof Classic 8"', inBand: 78, strokes: 126, dur: "16:08" },
+            { time: "Mon · 8:04 AM",   knife: "Victorinox Paring",  inBand: 84, strokes: 38,  dur: "05:50" },
+          ],
+        },
+        {
+          heading: "Last week",
+          total: "2 sessions · 154 strokes",
+          sessions: [
+            { time: "Sun · 9:11 AM", knife: "MAC Santoku",         inBand: 85, strokes: 102, dur: "13:20" },
+            { time: "Thu · 7:30 AM", knife: 'Tojiro Petty 6"',     inBand: 88, strokes: 52,  dur: "07:14" },
+          ],
+        },
+        {
+          heading: "April",
+          total: "8 sessions · 612 strokes",
+          sessions: [
+            { time: "Apr 28 · 6:50 PM", knife: 'Wüsthof Classic 8"', inBand: 81, strokes: 110, dur: "14:08" },
+            { time: "Apr 14 · 7:12 AM", knife: 'Tojiro Petty 6"',    inBand: 86, strokes: 74,  dur: "09:42" },
+          ],
+        },
+      ];
+
+      const chips = [
+        { label: "All knives", active: true },
+        { label: "This month" },
+        { label: "Personal bests" },
+        { label: "Western" },
+      ];
+
+      return (
+        <div className="w-full h-full bg-app pt-14 pb-24 overflow-y-auto"
+             style={{ WebkitOverflowScrolling: "touch" }}
+             data-screen-label="11 History">
+
+          {/* Header */}
+          <div className="px-5.5 pt-2.5">
+            <div className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+              84 days · 13 sessions
+            </div>
+            <div className="mt-1 text-h1-lg font-semibold tracking-tight-2 text-ink">
+              History
+            </div>
+          </div>
+
+          {/* Activity heatmap */}
+          <div className="mx-4.5 mt-4 bg-surface border border-hairline rounded-2xl-2 px-4 py-3.5">
+            <div className="flex justify-between items-baseline mb-3">
+              <span className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+                Practice rhythm
+              </span>
+              <span className="font-mono text-kicker text-ink-muted">12 wk</span>
+            </div>
+            <div className="grid gap-1" style={{ gridTemplateColumns: "repeat(12, 1fr)" }}>
+              {Array.from({ length: 12 }).map((_, col) => (
+                <div key={col} className="grid gap-1" style={{ gridTemplateRows: "repeat(7, 1fr)" }}>
+                  {Array.from({ length: 7 }).map((_, row) => {
+                    const idx = col * 7 + row;
+                    return (
+                      <div key={row} className="rounded-tight"
+                           style={{ aspectRatio: "1 / 1", background: cellColor(cells[idx]) }} />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+            <div className="mt-2.5 flex items-center justify-between font-mono text-meta-2 text-ink-soft tracking-wide">
+              <span>Feb 12</span>
+              <div className="flex items-center gap-1">
+                <span>less</span>
+                {[0, 1, 2, 3].map(v => (
+                  <span key={v} className="w-2 h-2 rounded-tight"
+                        style={{ background: cellColor(v) }} />
+                ))}
+                <span>more</span>
+              </div>
+              <span>today</span>
+            </div>
+          </div>
+
+          {/* Filter chips */}
+          <div className="flex gap-2 px-5.5 pt-4 pb-1 overflow-x-auto">
+            {chips.map((c, i) => (
+              <span key={i}
+                    className={`whitespace-nowrap px-3 py-1.5 rounded-full text-tab font-medium
+                                ${c.active
+                                  ? "bg-ink text-parchment"
+                                  : "bg-transparent text-ink-2 border border-hairline-2"}`}>
+                {c.label}
+              </span>
+            ))}
+          </div>
+
+          {/* Grouped session log */}
+          {groups.map((g, gi) => (
+            <div key={gi} className="mt-4.5">
+              <div className="px-5.5 pb-2 flex items-baseline justify-between">
+                <div className="text-body font-semibold tracking-tight-1 text-ink">
+                  {g.heading}
+                </div>
+                <div className="font-mono text-label text-ink-muted">{g.total}</div>
+              </div>
+              <div className="mx-4.5 bg-surface border border-hairline rounded-2xl-2 overflow-hidden">
+                {g.sessions.map((s, i) => (
+                  <a key={i} href="10-summary.html"
+                     className={`grid items-center gap-2.5 px-4 py-3 no-underline
+                                 ${i === 0 ? "" : "border-t border-hairline"}`}
+                     style={{ gridTemplateColumns: "1fr auto" }}>
+                    <div className="min-w-0">
+                      <div className="text-body-2 font-semibold tracking-tight-1 text-ink truncate">
+                        {s.knife}
+                        {s.best && (
+                          <span className="ml-2 align-middle inline-block bg-brass-tint text-brass
+                                           text-meta-2 font-bold uppercase tracking-kicker
+                                           px-1.5 py-0.5 rounded-tight">
+                            Best
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-label text-ink-muted">
+                        <span>{s.time}</span>
+                        <span className="w-0.5 h-0.5 rounded-full bg-ink-soft"></span>
+                        <span className="font-mono">{s.strokes} · {s.dur}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`font-mono px-2 py-0.5 rounded-full text-kicker font-semibold
+                                        ${s.inBand >= 85 ? "bg-good-tint text-good" : "bg-warn-tint text-warn"}`}>
+                        {s.inBand}%
+                      </span>
+                      <IconChevR size={14} className="text-ink-soft" />
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          <TabBar active="history" />
+        </div>
+      );
+    }
+
+    function Mount() {
+      return (
+        <IOSDevice width={402} height={874}>
+          <HistoryScreen />
+        </IOSDevice>
+      );
+    }
+    ReactDOM.createRoot(document.getElementById("root")).render(<Mount />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 06 · Knife detail</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base {
+    html, body { @apply bg-app-2 m-0 p-0 antialiased; }
+  }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    function KnifeDetailScreen() {
+      const N = 28;
+      const wear = React.useMemo(() => {
+        const out = [];
+        let v = 80;
+        for (let i = 0; i < N; i++) {
+          v = Math.max(38, v - (Math.random() * 4 + 1));
+          if (i === 6 || i === 14 || i === 22) v = Math.min(96, v + 38);
+          out.push(v);
+        }
+        return out;
+      }, []);
+      const W = 366, H = 80, P = 4;
+      const xAt = (i) => P + (i / (N - 1)) * (W - P * 2);
+      const yAt = (v) => P + ((100 - v) / 100) * (H - P * 2);
+      const linePath = "M " + wear.map((v, i) => `${xAt(i).toFixed(1)} ${yAt(v).toFixed(1)}`).join(" L ");
+      const fillPath = linePath + ` L ${xAt(N-1)} ${H - P} L ${xAt(0)} ${H - P} Z`;
+      const sessionDots = [6, 14, 22];
+
+      const sessions = [
+        { date: "Today",  sub: "7:42 AM", inBand: 92, strokes: 84,  dur: "11:42", best: true },
+        { date: "Apr 28", sub: "Wed",     inBand: 88, strokes: 64,  dur: "08:58" },
+        { date: "Apr 14", sub: "Wed",     inBand: 81, strokes: 102, dur: "13:20" },
+        { date: "Mar 30", sub: "Sun",     inBand: 76, strokes: 88,  dur: "10:14" },
+      ];
+
+      const specs = [
+        { k: "Target",   v: "15.0", u: "°",       cls: "text-steel-deep" },
+        { k: "Lifetime", v: "432",  u: "strokes", cls: "text-ink" },
+        { k: "Last",     v: "4d",   u: "ago",     cls: "text-ink" },
+      ];
+
+      const tags = [
+        { label: "VG-10",        kind: "neutral" },
+        { label: "Double bevel", kind: "neutral" },
+        { label: "Touch-up due", kind: "steel"   },
+      ];
+
+      return (
+        <IOSDevice statusVariant="dark" indicatorVariant="dark">
+          <div className="w-full h-full bg-app pt-14 pb-7 overflow-y-auto">
+
+            {/* Top row */}
+            <div className="px-4.5 pt-2 pb-1 flex items-center justify-between">
+              <a href="04-knives.html" className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center no-underline">
+                <IconChevL size={18} stroke="var(--ink-2)" />
+              </a>
+              <span className="text-label font-semibold uppercase tracking-kicker-xl text-ink-muted">
+                Knife · 02
+              </span>
+              <div className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center text-ink-2">
+                <IconMore size={16} sw={1.7} />
+              </div>
+            </div>
+
+            {/* Hero photo */}
+            <div className="px-4.5 pt-3">
+              <KnifePhoto height={180} radius={18} label="HERO PHOTO" />
+            </div>
+
+            {/* Title */}
+            <div className="px-5.5 pt-4">
+              <div className="text-h2-xl font-semibold tracking-tight-2 text-ink">Tojiro Petty 6"</div>
+              <div className="mt-1 text-body-sm text-ink-muted">6" Utility · Japanese · purchased Feb 2024</div>
+              <div className="mt-2.5 flex gap-1.5 flex-wrap">
+                {tags.map((t, i) => (
+                  <span
+                    key={i}
+                    className={
+                      "text-label font-semibold px-2.5 py-1 rounded-full " +
+                      (t.kind === "steel" ? "bg-steel-tint text-steel-deep" : "bg-ink-05 text-ink-2")
+                    }
+                  >
+                    {t.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Spec strip */}
+            <div className="mx-4.5 mt-4 bg-surface border border-hairline rounded-2xl-2 overflow-hidden grid grid-cols-3">
+              {specs.map((s, i) => (
+                <div key={i} className={"py-3 px-3.5 text-center " + (i > 0 ? "border-l border-hairline" : "")}>
+                  <div className="text-meta-lg font-semibold uppercase tracking-kicker text-ink-muted">{s.k}</div>
+                  <div className="mt-1 flex items-baseline justify-center gap-0.5">
+                    <span className={"font-mono text-h2 font-semibold tracking-tight-3 " + s.cls}>{s.v}</span>
+                    <span className="font-mono text-label text-ink-muted">{s.u}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Edge-quality sparkline */}
+            <div className="mx-4.5 mt-4 bg-surface border border-hairline rounded-2xl-2 px-4 pt-3.5 pb-3">
+              <div className="flex justify-between items-baseline mb-2">
+                <div className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+                  Edge condition
+                </div>
+                <span className="font-mono text-kicker font-semibold text-steel-deep">sharp · 84%</span>
+              </div>
+              <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block">
+                <defs>
+                  <linearGradient id="wearGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%"   stopColor="var(--steel)" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="var(--steel)" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d={fillPath} fill="url(#wearGrad)" />
+                <path d={linePath} fill="none" stroke="var(--steel-deep)" strokeWidth="1.6"
+                      strokeLinecap="round" strokeLinejoin="round" />
+                {sessionDots.map(i => (
+                  <g key={i}>
+                    <line x1={xAt(i)} y1={yAt(wear[i])} x2={xAt(i)} y2={H - P}
+                          stroke="var(--brass)" strokeOpacity="0.4" strokeDasharray="2 3" />
+                    <circle cx={xAt(i)} cy={yAt(wear[i])} r="3.5"
+                            fill="var(--brass)" stroke="var(--surface)" strokeWidth="1.5" />
+                  </g>
+                ))}
+              </svg>
+              <div className="mt-1.5 flex justify-between font-mono text-meta-2 text-ink-soft tracking-kicker-tight">
+                <span>4 weeks ago</span>
+                <span className="text-brass">● 3 sharpening passes</span>
+                <span>now</span>
+              </div>
+            </div>
+
+            {/* Session log */}
+            <div className="mt-5">
+              <div className="px-5.5 pb-2 flex justify-between items-baseline">
+                <div className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+                  Session log · {sessions.length}
+                </div>
+                <a href="11-history.html" className="text-tab font-medium text-steel-deep no-underline">See all</a>
+              </div>
+              <div className="mx-4.5 bg-surface border border-hairline rounded-2xl-2 overflow-hidden">
+                {sessions.map((s, i) => (
+                  <div
+                    key={i}
+                    className={
+                      "px-4 py-3 grid items-center gap-3 " +
+                      (i > 0 ? "border-t border-hairline" : "")
+                    }
+                    style={{ gridTemplateColumns: "60px 1fr auto" }}
+                  >
+                    <div>
+                      <div className="text-body-sm font-semibold text-ink">{s.date}</div>
+                      <div className="mt-0.5 text-meta-lg text-ink-soft tracking-kicker-tight">{s.sub}</div>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-caption text-ink-2">{s.strokes} strokes</span>
+                      <span className="w-0.5 h-0.5 rounded-full bg-ink-soft" />
+                      <span className="font-mono text-caption text-ink-2">{s.dur}</span>
+                      {s.best && (
+                        <span className="text-meta-2 font-bold uppercase tracking-kicker-tight bg-brass-tint text-brass px-1.5 py-0.5 rounded-tight">
+                          Best
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className={
+                        "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-kicker font-semibold " +
+                        (s.inBand >= 85 ? "bg-good-tint text-good" : "bg-warn-tint text-warn")
+                      }
+                    >
+                      <span className="font-mono">{s.inBand}%</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* CTA */}
+            <div className="px-4.5 pt-5">
+              <a
+                href="07-pre-session.html"
+                className="flex items-center justify-center gap-2.5 bg-ink text-parchment py-4 rounded-full text-body-lg font-semibold tracking-tight-1 shadow-btn no-underline"
+              >
+                <IconPlay size={14} sw={2} />
+                Sharpen this knife
+              </a>
+            </div>
+          </div>
+        </IOSDevice>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<KnifeDetailScreen />);
+  </script>
+</body>
+</html>

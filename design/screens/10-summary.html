@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 10 · Summary</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base {
+    html, body { @apply bg-app-2 m-0 p-0 antialiased; }
+  }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    // ── Post-session summary ─────────────────────────────────────────
+    // Brass earns its keep here: reserved for milestone moments. The
+    // sparkline shows angle over time vs the tolerance band.
+    function SummaryScreen() {
+      const target = 15.0;
+      const tol = 2.0;
+      const inBand = 92;
+      const strokes = 84;
+      const duration = "11:42";
+      const grits = [
+        { label: "#400",  strokes: 22, in: 84 },
+        { label: "#1000", strokes: 38, in: 95 },
+        { label: "#3000", strokes: 24, in: 96 },
+      ];
+
+      // Synthetic bevel-over-time series — drifts a little, mostly inside band.
+      const N = 96;
+      const series = React.useMemo(() => {
+        const out = [];
+        let v = target + 1.2;
+        for (let i = 0; i < N; i++) {
+          v += (target - v) * 0.08 + (Math.sin(i / 4) * 0.4) + ((Math.random() - 0.5) * 0.6);
+          out.push(v);
+        }
+        return out;
+      }, []);
+      const W = 366, H = 96, P = 6;
+      const yMin = target - 4, yMax = target + 4;
+      const xAt = (i) => P + (i / (N - 1)) * (W - P * 2);
+      const yAt = (v) => P + ((yMax - v) / (yMax - yMin)) * (H - P * 2);
+      const linePath = "M " + series.map((v, i) => `${xAt(i).toFixed(1)} ${yAt(v).toFixed(1)}`).join(" L ");
+      const bandTop = yAt(target + tol), bandBot = yAt(target - tol);
+
+      return (
+        <div className="w-full h-full bg-app pt-14 pb-7 overflow-y-auto"
+             style={{ WebkitOverflowScrolling: "touch" }}
+             data-screen-label="10 Summary">
+
+          {/* Top row — back, kicker, share */}
+          <div className="px-4.5 pt-2 pb-1 flex items-center justify-between">
+            <a href="09-sharpen.html"
+               className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center no-underline">
+              <IconChevL size={18} stroke="var(--ink-2)" />
+            </a>
+            <span className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+              Session complete
+            </span>
+            <div className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center text-ink-2">
+              <IconArrowDR size={16} sw={1.7} />
+            </div>
+          </div>
+
+          {/* Knife header */}
+          <div className="px-5.5 pt-2.5 pb-1">
+            <div className="flex items-center gap-3.5">
+              <div className="flex-none w-16">
+                <KnifePhoto height={64} radius="rounded-md-2" label="#02" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-h3 font-semibold tracking-tight-2 text-ink">
+                  Tojiro Petty 6"
+                </div>
+                <div className="mt-0.5 text-caption text-ink-muted">
+                  Today · 7:42 AM · {duration}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Hero score card */}
+          <div className="px-4.5 pt-4">
+            <div className="relative overflow-hidden bg-surface border border-hairline rounded-4xl px-5.5 pt-5 pb-4.5">
+              {/* Personal best ribbon — brass moment */}
+              <div className="absolute top-4.5 right-4.5 inline-flex items-center gap-1.5
+                              pl-2 pr-2.5 py-1 rounded-full bg-brass-tint text-brass
+                              text-meta-lg font-bold uppercase tracking-kicker">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3l2.6 5.5 6 .9-4.4 4.2 1.1 6L12 17l-5.3 2.6 1.1-6L3.4 9.4l6-.9z" />
+                </svg>
+                Personal best
+              </div>
+
+              <div className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+                Time in band
+              </div>
+              <div className="mt-1.5 flex items-baseline gap-1">
+                <span className="font-mono text-display-lg font-medium tracking-display-lg text-ink leading-none tnum">
+                  {inBand}
+                </span>
+                <span className="font-mono text-num-md text-ink-muted">%</span>
+              </div>
+              <div className="mt-1.5 text-body-sm text-ink-muted leading-snug">
+                Held <span className="text-ink font-semibold font-mono">{target.toFixed(1)}°</span>
+                {" "}±{tol.toFixed(1)}° for most of the session — your steadiest pass on this blade.
+              </div>
+
+              {/* Sparkline */}
+              <div className="mt-3.5">
+                <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto">
+                  <rect x={P} y={bandTop} width={W - P * 2} height={bandBot - bandTop}
+                        fill="var(--signal-good-tint)" />
+                  <line x1={P} y1={yAt(target)} x2={W - P} y2={yAt(target)}
+                        stroke="var(--signal-good)" strokeOpacity="0.55" strokeWidth="1" strokeDasharray="3 4" />
+                  <path d={linePath} fill="none" stroke="var(--steel-deep)" strokeWidth="1.6"
+                        strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx={xAt(N - 1)} cy={yAt(series[N - 1])} r="3"
+                          fill="var(--steel-deep)" stroke="var(--surface)" strokeWidth="1.5" />
+                </svg>
+                <div className="mt-1 flex justify-between font-mono text-meta-2 text-ink-soft tracking-wide">
+                  <span>0:00</span>
+                  <span>bevel angle over time</span>
+                  <span>{duration}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Stats grid */}
+          <div className="mx-4.5 mt-3.5 grid grid-cols-3 gap-2">
+            {[
+              { label: "Strokes", value: strokes, unit: "" },
+              { label: "Avg dev", value: "0.7",   unit: "°" },
+              { label: "Max dev", value: "2.4",   unit: "°" },
+            ].map((s) => (
+              <div key={s.label}
+                   className="bg-surface border border-hairline rounded-lg-2 px-3 py-2.5">
+                <div className="text-meta-lg font-semibold uppercase tracking-kicker text-ink-muted">
+                  {s.label}
+                </div>
+                <div className="mt-1 flex items-baseline gap-0.5">
+                  <span className="font-mono text-h2 font-semibold tracking-tight-1 text-ink tnum">
+                    {s.value}
+                  </span>
+                  {s.unit && <span className="font-mono text-caption text-ink-muted">{s.unit}</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Per-grit breakdown */}
+          <div className="mt-5.5">
+            <div className="px-5.5 pb-2 text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+              By grit
+            </div>
+            <div className="mx-4.5 bg-surface border border-hairline rounded-2xl-2 overflow-hidden">
+              {grits.map((g, i) => (
+                <div key={g.label}
+                     className={`grid items-center gap-3 px-4 py-3
+                                 ${i === 0 ? "" : "border-t border-hairline"}`}
+                     style={{ gridTemplateColumns: "60px 1fr auto" }}>
+                  <span className="font-mono text-body-sm font-semibold text-ink-2">
+                    {g.label}
+                  </span>
+                  <div>
+                    <div className="h-1.5 rounded-full bg-surface-sunk overflow-hidden">
+                      <div className={`h-full ${g.in >= 90 ? "bg-good" : "bg-steel"}`}
+                           style={{ width: `${g.in}%` }} />
+                    </div>
+                    <div className="mt-1 text-label text-ink-muted">
+                      <span className="font-mono">{g.strokes}</span> strokes
+                    </div>
+                  </div>
+                  <span className={`font-mono text-body font-semibold
+                                    ${g.in >= 90 ? "text-good" : "text-steel-deep"}`}>
+                    {g.in}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Footer actions */}
+          <div className="mt-5 px-4.5 grid grid-cols-2 gap-2.5">
+            <button type="button"
+                    className="flex items-center justify-center bg-surface border border-hairline
+                               text-ink-2 py-3.5 rounded-full text-btn font-semibold">
+              Add note
+            </button>
+            <a href="03-home.html"
+               className="flex items-center justify-center gap-2 bg-ink text-parchment py-3.5
+                          rounded-full text-btn font-semibold tracking-tight-1 shadow-btn no-underline">
+              <IconCheck size={15} sw={2.2} />
+              Done
+            </a>
+          </div>
+
+        </div>
+      );
+    }
+
+    function Mount() {
+      return (
+        <IOSDevice width={402} height={874}>
+          <SummaryScreen />
+        </IOSDevice>
+      );
+    }
+    ReactDOM.createRoot(document.getElementById("root")).render(<Mount />);
+  </script>
+</body>
+</html>

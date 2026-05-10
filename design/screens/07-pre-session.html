@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 08 · Pre-session</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base {
+    html, body { @apply bg-app-2 m-0 p-0 antialiased; }
+  }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    function PreSessionScreen() {
+      const [angle, setAngle] = React.useState(15.0);
+      const [grits, setGrits] = React.useState([
+        { id: "400",  label: "#400",  use: false, sub: "Repair edge" },
+        { id: "1000", label: "#1000", use: true,  sub: "Set bevel"   },
+        { id: "3000", label: "#3000", use: true,  sub: "Refine"      },
+        { id: "8000", label: "#8000", use: false, sub: "Polish"      },
+      ]);
+      const total = grits.filter(g => g.use).length;
+      const estMin = total * 4 + 2;
+      const gritOrder = ["400", "1000", "3000", "8000"];
+
+      return (
+        <IOSDevice statusVariant="dark" indicatorVariant="dark">
+          <div className="w-full h-full bg-app pt-14 pb-6 overflow-y-auto flex flex-col">
+
+            {/* Top row */}
+            <div className="px-4.5 pt-2 pb-1 flex items-center justify-between">
+              <a href="05-knife-detail.html" className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center no-underline">
+                <IconChevL size={18} stroke="var(--ink-2)" />
+              </a>
+              <span className="text-label font-semibold uppercase tracking-kicker-xl text-ink-muted">
+                New session
+              </span>
+              <div className="w-9" />
+            </div>
+
+            {/* Knife card */}
+            <div className="px-4.5 pt-3">
+              <div className="bg-surface border border-hairline rounded-2xl-2 p-3 flex gap-3 items-center">
+                <div className="flex-shrink-0" style={{ flex: "0 0 80px" }}>
+                  <KnifePhoto height={80} radius={12} label="#02" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-body-xl font-semibold tracking-tight-1 text-ink">Tojiro Petty 6"</div>
+                  <div className="mt-0.5 text-caption text-ink-muted">VG-10 · last sharpened 4 days ago</div>
+                  <div className="mt-2 flex gap-1.5 items-center">
+                    <span className="text-label font-semibold tracking-kicker-tight bg-steel-tint text-steel-deep px-2 py-0.5 rounded-full">
+                      Touch-up
+                    </span>
+                    <span className="font-mono text-kicker text-ink-muted">432 strokes lifetime</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Angle stepper */}
+            <div className="px-5.5 pt-5.5">
+              <div className="flex items-baseline justify-between mb-2.5">
+                <div className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted">
+                  Target angle
+                </div>
+                <span className="text-label font-semibold text-steel-deep tracking-kicker-tight">
+                  Recommended for Japanese · 15°
+                </span>
+              </div>
+              <div className="bg-surface border border-hairline rounded-2xl-2 px-4.5 py-4.5 flex items-center justify-between">
+                <div onClick={() => setAngle(a => Math.max(8, Math.round((a - 0.5) * 10) / 10))}
+                     className="w-11 h-11 rounded-full border border-hairline-2 flex items-center justify-center text-ink-2 cursor-pointer select-none">
+                  <svg width="14" height="2"><rect width="14" height="2" rx="1" fill="currentColor" /></svg>
+                </div>
+                <div className="flex items-baseline gap-1">
+                  <span className="font-mono text-display font-medium tracking-display text-ink leading-none tabular-nums">
+                    {angle.toFixed(1)}
+                  </span>
+                  <span className="font-mono text-h2 text-ink-muted">°</span>
+                </div>
+                <div onClick={() => setAngle(a => Math.min(30, Math.round((a + 0.5) * 10) / 10))}
+                     className="w-11 h-11 rounded-full border border-hairline-2 flex items-center justify-center text-ink-2 cursor-pointer select-none">
+                  <IconPlus size={18} sw={1.8} />
+                </div>
+              </div>
+              <div className="mt-2.5 px-1 flex items-center justify-between font-mono text-meta-lg tracking-kicker-tight">
+                {[10, 15, 20, 25, 30].map(v => (
+                  <span key={v}
+                        className={Math.abs(v - angle) < 0.6 ? "font-bold text-steel-deep" : "font-medium text-ink-soft"}>
+                    {v}°
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Grit progression */}
+            <div className="px-5.5 pt-5.5">
+              <div className="text-kicker font-semibold uppercase tracking-kicker-wide text-ink-muted mb-2.5">
+                Grit progression
+              </div>
+              <div className="bg-surface border border-hairline rounded-2xl-2 p-1.5">
+                {grits.map((g, i) => (
+                  <div key={g.id}
+                       onClick={() => setGrits(gs => gs.map(x => x.id === g.id ? { ...x, use: !x.use } : x))}
+                       className={
+                         "px-3 py-2.5 grid items-center gap-3 cursor-pointer select-none " +
+                         (i < grits.length - 1 ? "border-b border-hairline" : "")
+                       }
+                       style={{ gridTemplateColumns: "26px 1fr auto" }}>
+                    <div className={
+                      "w-5.5 h-5.5 rounded-md flex items-center justify-center text-parchment " +
+                      (g.use ? "bg-ink" : "border-1.5 border-hairline-2")
+                    } style={{ width: 22, height: 22, borderWidth: g.use ? 0 : 1.5 }}>
+                      {g.use && <IconCheck size={14} sw={2.4} />}
+                    </div>
+                    <div>
+                      <div className={"font-mono text-body font-semibold " + (g.use ? "text-ink" : "text-ink-soft")}>
+                        {g.label}
+                      </div>
+                      <div className={"mt-px text-kicker " + (g.use ? "text-ink-muted" : "text-ink-soft")}>
+                        {g.sub}
+                      </div>
+                    </div>
+                    <div className="w-14 h-1 rounded-full bg-surface-sunk overflow-hidden relative">
+                      <div className={"absolute left-0 top-0 bottom-0 " + (g.use ? "bg-steel" : "bg-hairline-2")}
+                           style={{ width: `${gritOrder.indexOf(g.id) * 28 + 16}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2.5 text-caption text-ink-muted flex justify-between">
+                <span><span className="font-mono text-ink font-semibold">{total}</span> stages selected</span>
+                <span>Est. <span className="font-mono text-ink font-semibold">{estMin}</span> min</span>
+              </div>
+            </div>
+
+            {/* CTA */}
+            <div className="mt-auto px-4.5 pt-5">
+              <a href="08-calibration.html"
+                 className="flex items-center justify-center gap-2.5 bg-ink text-parchment py-4 rounded-full text-body-lg font-semibold tracking-tight-1 shadow-btn no-underline">
+                Begin calibration
+                <IconChevR size={16} sw={2} />
+              </a>
+            </div>
+          </div>
+        </IOSDevice>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<PreSessionScreen />);
+  </script>
+</body>
+</html>

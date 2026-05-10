@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sharpening Sherpa · 09 · Calibration</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="../tokens.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../tailwind.config.js"></script>
+
+<style type="text/tailwindcss">
+  @layer base {
+    html, body { @apply bg-app-2 m-0 p-0 antialiased; }
+  }
+</style>
+</head>
+<body>
+  <main class="min-h-screen flex items-center justify-center p-6">
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" data-presets="env,react" src="../ios-frame.jsx"></script>
+  <script type="text/babel" data-presets="env,react" src="../ui.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    function CalibrationScreen() {
+      const [tilt, setTilt]   = React.useState(0.3);
+      const [count]           = React.useState(2);
+
+      React.useEffect(() => {
+        const id = setInterval(() => {
+          setTilt(Math.sin(Date.now() / 600) * 0.5 + (Math.random() - 0.5) * 0.2);
+        }, 100);
+        return () => clearInterval(id);
+      }, []);
+
+      const stable = Math.abs(tilt) < 0.6;
+      const cx = 180, cy = 180, r = 130;
+      const dotX = cx + Math.max(-1, Math.min(1, tilt / 4)) * (r - 18);
+      const dotY = cy + Math.max(-1, Math.min(1, (Math.cos(Date.now() / 800) * 0.2) / 4)) * (r - 18);
+
+      return (
+        <IOSDevice statusVariant="dark" indicatorVariant="dark">
+          <div className="w-full h-full bg-app pt-14 pb-6 flex flex-col">
+
+            {/* Top row */}
+            <div className="px-4.5 pt-2 pb-1 flex items-center justify-between">
+              <a href="07-pre-session.html" className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center no-underline">
+                <IconChevL size={18} stroke="var(--ink-2)" />
+              </a>
+              <div className="flex items-center gap-1.5 text-label font-semibold uppercase tracking-kicker-xl text-ink-muted">
+                <span className="w-1.5 h-1.5 rounded-full bg-brass" />
+                Calibrate
+              </div>
+              <div className="w-9" />
+            </div>
+
+            {/* Title */}
+            <div className="pt-3 px-6.5" style={{ paddingLeft: 26, paddingRight: 26 }}>
+              <h1 className="m-0 text-h2-xl font-semibold tracking-tight-2 text-ink leading-snug">
+                Lay the blade flat<br />on your stone.
+              </h1>
+              <p className="mt-2 text-body-2 text-ink-muted" style={{ maxWidth: 320 }}>
+                Hold steady for three seconds. The dot will settle into the center.
+              </p>
+            </div>
+
+            {/* Crosshair / level */}
+            <div className="flex-1 flex items-center justify-center relative">
+              <svg width="360" height="360" viewBox="0 0 360 360" className="block">
+                <g fill="none" stroke="rgba(27,30,34,0.10)">
+                  <circle cx={cx} cy={cy} r={r} strokeWidth="1" />
+                  <circle cx={cx} cy={cy} r={r - 28} strokeWidth="1" strokeDasharray="2 4" />
+                  <circle cx={cx} cy={cy} r={r - 56} strokeWidth="1" />
+                </g>
+                <circle cx={cx} cy={cy} r="32"
+                        fill={stable ? "var(--good-tint)" : "rgba(27,30,34,0.04)"}
+                        stroke={stable ? "var(--good)" : "rgba(27,30,34,0.18)"}
+                        strokeWidth="1" strokeDasharray={stable ? "0" : "3 3"} />
+                <g stroke="rgba(27,30,34,0.30)" strokeWidth="1">
+                  <line x1={cx - r} y1={cy} x2={cx - r + 18} y2={cy} />
+                  <line x1={cx + r} y1={cy} x2={cx + r - 18} y2={cy} />
+                  <line x1={cx} y1={cy - r} x2={cx} y2={cy - r + 18} />
+                  <line x1={cx} y1={cy + r} x2={cx} y2={cy + r - 18} />
+                </g>
+                <g stroke="rgba(27,30,34,0.20)" strokeWidth="1">
+                  {Array.from({ length: 24 }).map((_, i) => {
+                    const a = (i * 15) * Math.PI / 180;
+                    const x1 = cx + Math.cos(a) * (r - 4), y1 = cy + Math.sin(a) * (r - 4);
+                    const x2 = cx + Math.cos(a) * r,       y2 = cy + Math.sin(a) * r;
+                    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />;
+                  })}
+                </g>
+                <circle cx={dotX} cy={dotY} r="14"
+                        fill={stable ? "var(--good)" : "var(--ink)"}
+                        style={{ transition: "fill 200ms" }} />
+                <circle cx={dotX} cy={dotY} r="22" fill="none"
+                        stroke={stable ? "var(--good)" : "var(--ink)"}
+                        strokeWidth="1" opacity="0.4" />
+              </svg>
+
+              {stable && (
+                <div className="absolute flex flex-col items-center gap-1 pointer-events-none">
+                  <span className="font-mono text-display font-medium tracking-display text-good leading-none">
+                    {count}
+                  </span>
+                  <span className="text-meta-lg font-bold uppercase tracking-kicker-xl text-good">
+                    Holding
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Status pill */}
+            <a href="09-sharpen.html" className="mx-4.5 mb-3.5 px-4 py-3 bg-surface border border-hairline rounded-lg-2 flex items-center gap-3 no-underline">
+              <div className={
+                "w-9 h-9 rounded-full flex items-center justify-center " +
+                (stable ? "bg-good-tint text-good" : "bg-ink-05 text-ink-muted")
+              }>
+                {stable
+                  ? <IconCheck size={18} sw={2.4} />
+                  : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 4v4M12 16v4M4 12h4M16 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M6.3 17.7l2.8-2.8M14.9 9.1l2.8-2.8" /></svg>}
+              </div>
+              <div className="flex-1">
+                <div className="text-body-2 font-semibold text-ink">
+                  {stable ? "Steady — locking baseline" : "Looking for level"}
+                </div>
+                <div className="mt-0.5 font-mono text-kicker text-ink-muted">
+                  tilt {tilt >= 0 ? "+" : "−"}{Math.abs(tilt).toFixed(2)}° · gyro 200 Hz
+                </div>
+              </div>
+            </a>
+
+            {/* Help link */}
+            <div className="text-center text-tab text-ink-muted">
+              New to this? <span className="text-steel-deep font-semibold">Watch the 30-second guide</span>
+            </div>
+          </div>
+        </IOSDevice>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<CalibrationScreen />);
+  </script>
+</body>
+</html>
