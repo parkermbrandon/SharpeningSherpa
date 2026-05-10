@@ -10,6 +10,9 @@ import 'knives_models.dart';
 /// self-consistent set of timestamps.
 DateTime _now() => DateTime.now().toUtc();
 
+/// Default tolerance band, in degrees, used by every fixture session.
+const _defaultToleranceDeg = 1.0;
+
 /// Hand-authored knife profiles. Realistic brands, varied bevel geometry,
 /// and one knife with no sessions yet (acts as a "new" affordance source).
 List<Knife> buildKnifeFixtures() {
@@ -101,8 +104,10 @@ List<Knife> buildKnifeFixtures() {
 /// Hand-authored session log spread across the last 60 days. Sessions
 /// reference knives by id from [buildKnifeFixtures].
 List<Session> buildSessionFixtures() {
+  final now = _now();
   return [
     _session(
+      now: now,
       id: 's-001',
       knifeId: 'k-tojiro-petty',
       knifeName: 'Tojiro Petty',
@@ -116,6 +121,7 @@ List<Session> buildSessionFixtures() {
       isBest: true,
     ),
     _session(
+      now: now,
       id: 's-002',
       knifeId: 'k-takeda-nakiri',
       knifeName: 'Takeda Nakiri',
@@ -128,6 +134,7 @@ List<Session> buildSessionFixtures() {
       target: 12.0,
     ),
     _session(
+      now: now,
       id: 's-003',
       knifeId: 'k-shun-classic',
       knifeName: 'Shun Classic Chef',
@@ -140,6 +147,7 @@ List<Session> buildSessionFixtures() {
       target: 16.0,
     ),
     _session(
+      now: now,
       id: 's-004',
       knifeId: 'k-tojiro-petty',
       knifeName: 'Tojiro Petty',
@@ -152,6 +160,7 @@ List<Session> buildSessionFixtures() {
       target: 15.0,
     ),
     _session(
+      now: now,
       id: 's-005',
       knifeId: 'k-wusthof-classic',
       knifeName: 'Wüsthof Classic',
@@ -164,6 +173,7 @@ List<Session> buildSessionFixtures() {
       target: 20.0,
     ),
     _session(
+      now: now,
       id: 's-006',
       knifeId: 'k-shun-classic',
       knifeName: 'Shun Classic Chef',
@@ -176,6 +186,7 @@ List<Session> buildSessionFixtures() {
       target: 16.0,
     ),
     _session(
+      now: now,
       id: 's-007',
       knifeId: 'k-takeda-nakiri',
       knifeName: 'Takeda Nakiri',
@@ -188,6 +199,7 @@ List<Session> buildSessionFixtures() {
       target: 12.0,
     ),
     _session(
+      now: now,
       id: 's-008',
       knifeId: 'k-tojiro-petty',
       knifeName: 'Tojiro Petty',
@@ -200,6 +212,7 @@ List<Session> buildSessionFixtures() {
       target: 15.0,
     ),
     _session(
+      now: now,
       id: 's-009',
       knifeId: 'k-wusthof-classic',
       knifeName: 'Wüsthof Classic',
@@ -212,6 +225,7 @@ List<Session> buildSessionFixtures() {
       target: 20.0,
     ),
     _session(
+      now: now,
       id: 's-010',
       knifeId: 'k-shun-classic',
       knifeName: 'Shun Classic Chef',
@@ -227,6 +241,7 @@ List<Session> buildSessionFixtures() {
 }
 
 Session _session({
+  required DateTime now,
   required String id,
   required String knifeId,
   required String knifeName,
@@ -243,7 +258,7 @@ Session _session({
     id: id,
     knifeId: knifeId,
     knifeName: knifeName,
-    startedAt: _now().subtract(Duration(days: daysAgo)),
+    startedAt: now.subtract(Duration(days: daysAgo)),
     duration: duration,
     strokes: strokes,
     inBandFraction: inBand,
@@ -251,16 +266,15 @@ Session _session({
     maxDeviationDeg: maxDev,
     isPersonalBest: isBest,
     targetAngleDeg: target,
-    toleranceDeg: 1.0,
-    bevelSeries: const [],
+    toleranceDeg: _defaultToleranceDeg,
     gritBreakdown: null,
     note: null,
   );
 }
 
 /// Build seeded in-memory repositories ready to drop into ProviderScope
-/// overrides. Returns a `(knifeRepo, sessionRepo)` record.
-({KnifeRepository knives, SessionRepository sessions}) buildSeededRepositories() {
+/// overrides. Returns a record `({KnifeRepository knives, SessionRepository sessions})`.
+({KnifeRepository knives, SessionRepository sessions}) _buildSeededRepositories() {
   return (
     knives: InMemoryKnifeRepository(seed: buildKnifeFixtures()),
     sessions: InMemorySessionRepository(seed: buildSessionFixtures()),
@@ -269,7 +283,7 @@ Session _session({
 
 /// ProviderScope override list for the seeded repos. Use from `main.dart`.
 List<Override> seededRepositoryOverrides() {
-  final repos = buildSeededRepositories();
+  final repos = _buildSeededRepositories();
   return [
     knifeRepositoryProvider.overrideWithValue(repos.knives),
     sessionRepositoryProvider.overrideWithValue(repos.sessions),
