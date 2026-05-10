@@ -12,6 +12,13 @@ import '../knives/knife_repository.dart';
 import '../knives/knives_models.dart';
 import 'suggested_knife.dart';
 
+/// Session "% in band" thresholds. Sessions at or above [_inBandGoodPct]
+/// render as good (green); at or above [_inBandWarnPct] as warn (amber);
+/// below as bad (red). Used by Recent sessions on Home and (later)
+/// session lists on Knife detail and History.
+const _inBandGoodPct = 85;
+const _inBandWarnPct = 70;
+
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -534,14 +541,14 @@ class _SessionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inBandPct = (session.inBandFraction * 100).round();
-    final pctColor = inBandPct >= 85
+    final pctColor = inBandPct >= _inBandGoodPct
         ? SsColors.signalGood
-        : inBandPct >= 70
+        : inBandPct >= _inBandWarnPct
             ? SsColors.signalWarn
             : SsColors.signalBad;
-    final pctTint = inBandPct >= 85
+    final pctTint = inBandPct >= _inBandGoodPct
         ? SsColors.signalGoodTint
-        : inBandPct >= 70
+        : inBandPct >= _inBandWarnPct
             ? SsColors.warnTint
             : SsColors.badTint32;
 
