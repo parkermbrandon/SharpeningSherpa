@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../design_system/components/ss_card.dart';
 import '../../design_system/components/ss_error_banner.dart';
+import '../../routing/app_router.dart';
 import '../../design_system/components/ss_kicker.dart';
 import '../../design_system/components/ss_knife_photo.dart';
 import '../../design_system/components/ss_list_card.dart';
@@ -38,11 +39,11 @@ class KnifeDetailScreen extends ConsumerWidget {
         ),
         title: const SsKicker('Knife'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.more_horiz),
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Edit / archive — coming soon')),
+          TextButton(
+            onPressed: () => context.push(
+              '${AppRoutes.addKnife}?editId=$knifeId',
             ),
+            child: const Text('Edit'),
           ),
         ],
       ),
