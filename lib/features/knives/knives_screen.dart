@@ -118,24 +118,18 @@ class _KnivesScreenState extends ConsumerState<KnivesScreen> {
     );
   }
 
-  List<Knife> _applyFilter(List<Knife> all) {
-    switch (_filter) {
-      case _KnivesFilter.all:
-        return all;
-      case _KnivesFilter.recent:
-        final now = DateTime.now().toUtc();
-        return all
-            .where((k) =>
-                k.lastSharpenedAt != null &&
-                now.difference(k.lastSharpenedAt!).inDays <= 30)
-            .toList();
-      case _KnivesFilter.western:
-      case _KnivesFilter.japanese:
-      case _KnivesFilter.folding:
-        // TODO: requires a Knife.category enum field; out of scope this turn.
-        return all;
-    }
-  }
+  List<Knife> _applyFilter(List<Knife> all) => switch (_filter) {
+    _KnivesFilter.all => all,
+    _KnivesFilter.recent => all
+        .where((k) =>
+            k.lastSharpenedAt != null &&
+            DateTime.now().toUtc().difference(k.lastSharpenedAt!).inDays <= 30)
+        .toList(),
+    // TODO: requires Knife.category enum field; out of scope this turn.
+    _KnivesFilter.western ||
+    _KnivesFilter.japanese ||
+    _KnivesFilter.folding => all,
+  };
 }
 
 class _FilterRow extends StatelessWidget {
@@ -276,7 +270,6 @@ class _AddKnifeRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(SsRadius.card),
           border: Border.all(
             color: SsColors.hairline2,
-            style: BorderStyle.solid,
             width: 1.5,
           ),
         ),

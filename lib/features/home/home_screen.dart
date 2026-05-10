@@ -479,7 +479,6 @@ class _RecentSessionsCard extends StatelessWidget {
         }
         final visible = sessions.take(3).toList();
         return SsCard(
-          padding: EdgeInsets.zero,
           child: Column(
             children: [
               for (var i = 0; i < visible.length; i++) ...[
@@ -561,13 +560,8 @@ class _EmptyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SsCard(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: SsColors.surface,
-        borderRadius: BorderRadius.circular(SsRadius.card),
-        border: Border.all(color: SsColors.hairline),
-      ),
       child: Text(
         message,
         style: const TextStyle(fontSize: SsFontSize.bodySm, color: SsColors.inkMuted),
