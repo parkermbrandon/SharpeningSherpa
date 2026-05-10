@@ -155,8 +155,8 @@ class _Body extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Sharpening flow — coming soon')),
+            onPressed: () => context.push(
+              '/sharpening/${knife.id}/pre-session',
             ),
             child: const Text('Sharpen this knife'),
           ),

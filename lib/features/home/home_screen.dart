@@ -274,11 +274,9 @@ class _SuggestedHeroCard extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: ElevatedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Sharpening flow — coming soon')),
-                );
-              },
+              onPressed: () => context.push(
+                '/sharpening/${knife.id}/pre-session',
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: SsColors.parchment,
                 foregroundColor: SsColors.ink,
