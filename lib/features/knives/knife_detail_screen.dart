@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../design_system/components/ss_card.dart';
 import '../../design_system/components/ss_error_banner.dart';
+import '../../design_system/components/ss_sparkline.dart';
 import '../../routing/app_router.dart';
 import '../../design_system/components/ss_kicker.dart';
 import '../../design_system/components/ss_knife_photo.dart';
@@ -294,12 +295,9 @@ class _EdgeConditionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 90,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _SparklinePainter(series: series),
-            ),
+          SsSparkline(
+            series: series,
+            // Knife detail plots in-band fraction in [0, 1].
           ),
           const SizedBox(height: 6),
           Text(
@@ -314,48 +312,6 @@ class _EdgeConditionCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SparklinePainter extends CustomPainter {
-  _SparklinePainter({required this.series});
-  final List<double> series;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (series.isEmpty) return;
-    final stroke = Paint()
-      ..color = SsColors.steel
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final dot = Paint()..color = SsColors.brass..style = PaintingStyle.fill;
-
-    final path = Path();
-    for (var i = 0; i < series.length; i++) {
-      final x = series.length == 1
-          ? size.width / 2
-          : (i / (series.length - 1)) * size.width;
-      final y = size.height - (series[i] * size.height);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    canvas.drawPath(path, stroke);
-    for (var i = 0; i < series.length; i++) {
-      final x = series.length == 1
-          ? size.width / 2
-          : (i / (series.length - 1)) * size.width;
-      final y = size.height - (series[i] * size.height);
-      canvas.drawCircle(Offset(x, y), 3, dot);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SparklinePainter oldDelegate) =>
-      oldDelegate.series != series;
 }
 
 class _SessionRow extends StatelessWidget {
