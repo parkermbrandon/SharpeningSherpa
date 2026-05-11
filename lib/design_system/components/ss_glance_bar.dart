@@ -4,20 +4,27 @@ import '../../features/sharpening/sharpen_constants.dart';
 import '../tokens.dart';
 import 'ss_arc_dial.dart' show SsDialState;
 
-/// Compact "lit-bar" indicator below the [SsArcDial]. 21 vertical bars
-/// in a row; index 10 is the target peg. The "lit" bar shows where the
-/// current reading sits relative to target — bars between center and
-/// the lit one form a "trail" tint when out of band.
+/// Peripheral-vision band indicator. Sits below [SsArcDial]. Shows
+/// `SHALLOW` / `STEEP` eyebrow labels above 11 vertical bars arranged on
+/// an 11-column equal-fraction grid. The center bar (index 5) is the
+/// target peg; the lit bar shifts left/right by one slot per degree of
+/// deviation from target.
 ///
-/// Bar resolution: each bar represents `tolerance / 5` (~0.2°) of
-/// band-width, so ±10 bars covers the full ±5×tolerance range.
+/// Geometry mirrors `design/screens/09-sharpen.html`'s glance-bar
+/// block verbatim — 11 bars, `perSeg = 1.0°` resolution, live segment
+/// 64 px tall, target segment 52 px, others 28 px, 5 px corner radius,
+/// 10 px column gap, 16 px halo on the live segment.
 ///
-/// Color logic mirrors [SsArcDial]:
-///   - [SsDialState.inBand]   — only center peg + lit bar are colored.
-///   - [SsDialState.tooSteep]
-///   / [SsDialState.tooShallow] — lit bar + trail bars colored signalBad.
-///   - [SsDialState.paused]   — all bars dim to inkMuted.
-///   - [SsDialState.lost]     — all bars dim to hairline2.
+/// Color logic (in JSX order):
+///   - target peg (i == center)        → steelDeep
+///   - lit bar (i == litIndex)         → signalGood (in band) / signalBad (out)
+///   - "in-band region" (|i-center| ≤ tol/perSeg, excluding center & lit)
+///                                     → goodTint40 (in band) / goodTint22 (out)
+///   - trail bars (between center & lit, exclusive of endpoints)
+///                                     → badTint32
+///   - everything else                  → ink10
+///   - paused                          → all bars inkMuted (uniform 28 px)
+///   - lost                            → all bars hairline2 (uniform 28 px)
 class SsGlanceBar extends StatelessWidget {
   const SsGlanceBar({
     super.key,
@@ -25,102 +32,128 @@ class SsGlanceBar extends StatelessWidget {
     required this.targetDeg,
     required this.toleranceDeg,
     required this.state,
-    this.height = 36,
   });
 
   final double currentDeg;
   final double targetDeg;
   final double toleranceDeg;
   final SsDialState state;
-  final double height;
 
-  static const int _barCount = 21;
-  static const int _centerIndex = 10;
+  static const int _barCount = 11;
+  static const int _centerIndex = 5;
+
+  // Per-segment deviation step. Matches `perSeg = 1.0` in the prototype:
+  // each bar = 1° of deviation from target, so ±5 bars covers ±5°.
+  static const double _perSeg = 1.0;
+
+  static const double _liveHeight = 64;
+  static const double _targetHeight = 52;
+  static const double _defaultHeight = 28;
+  static const double _columnGap = 10;
+  static const double _barRadius = 5;
 
   int _litIndex() {
-    final raw = ((currentDeg - targetDeg) / toleranceDeg) * 5;
-    return raw.round().clamp(-10, 10) + _centerIndex;
+    final raw = _centerIndex + (currentDeg - targetDeg) / _perSeg;
+    return raw.round().clamp(0, _barCount - 1);
+  }
+
+  bool _isInBandSeg(int i) =>
+      (i - _centerIndex).abs() <= toleranceDeg / _perSeg;
+
+  bool _isTrail(int i, int litIndex) =>
+      (litIndex > _centerIndex && i > _centerIndex && i < litIndex) ||
+      (litIndex < _centerIndex && i < _centerIndex && i > litIndex);
+
+  Color _segmentColor(int i, int litIndex, bool inBand) {
+    if (state == SsDialState.paused) return SsColors.inkMuted;
+    if (state == SsDialState.lost) return SsColors.hairline2;
+    if (i == _centerIndex) return SsColors.steelDeep;
+    if (i == litIndex) {
+      return inBand ? SsColors.signalGood : SsColors.signalBad;
+    }
+    if (_isInBandSeg(i)) {
+      return inBand ? SsColors.goodTint40 : SsColors.goodTint22;
+    }
+    if (_isTrail(i, litIndex)) return SsColors.badTint32;
+    return SsColors.ink10;
+  }
+
+  double _segmentHeight(int i, int litIndex) {
+    if (state == SsDialState.paused || state == SsDialState.lost) {
+      return _defaultHeight;
+    }
+    if (i == litIndex) return _liveHeight;
+    if (i == _centerIndex) return _targetHeight;
+    return _defaultHeight;
+  }
+
+  List<BoxShadow> _segmentShadow(int i, int litIndex, bool inBand) {
+    if (state != SsDialState.inBand &&
+        state != SsDialState.tooSteep &&
+        state != SsDialState.tooShallow) {
+      return const [];
+    }
+    if (i != litIndex) return const [];
+    return inBand ? SsShadow.goodGlow : SsShadow.badGlow;
   }
 
   @override
   Widget build(BuildContext context) {
-    final lit = _litIndex();
-    return SizedBox(
-      height: height,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: List<Widget>.generate(_barCount, (i) {
-          final descriptor = _descriptorForBar(i, lit);
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: kBandTransitionMs),
-            width: 6,
-            height: descriptor.height,
-            decoration: BoxDecoration(
-              color: descriptor.color,
-              borderRadius: BorderRadius.circular(3),
-              boxShadow: descriptor.shadow,
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  _BarDescriptor _descriptorForBar(int i, int lit) {
-    final isCenter = i == _centerIndex;
-    final isLit = i == lit;
-
-    // Paused / lost dim everything uniformly.
-    if (state == SsDialState.paused) {
-      return _BarDescriptor(
-        color: SsColors.inkMuted,
-        height: isCenter ? height : height * 0.55,
-        shadow: const [],
-      );
-    }
-    if (state == SsDialState.lost) {
-      return _BarDescriptor(
-        color: SsColors.hairline2,
-        height: isCenter ? height : height * 0.55,
-        shadow: const [],
-      );
-    }
-
+    final litIndex = _litIndex();
     final inBand = state == SsDialState.inBand;
 
-    // Trail logic: when out of band, bars between center and lit
-    // (inclusive of neither endpoint) take a soft tint.
-    final isTrail = !inBand &&
-        ((i > _centerIndex && i < lit) || (i < _centerIndex && i > lit));
-
-    Color color;
-    List<BoxShadow> shadow = const [];
-    double h = height * 0.55;
-
-    if (isCenter) {
-      color = SsColors.steelDeep;
-      h = height;
-    } else if (isLit) {
-      color = inBand ? SsColors.signalGood : SsColors.signalBad;
-      h = height;
-      shadow = inBand ? SsShadow.goodGlow : SsShadow.badGlow;
-    } else if (isTrail) {
-      color = SsColors.badTint32;
-    } else {
-      color = SsColors.hairline2;
-    }
-    return _BarDescriptor(color: color, height: h, shadow: shadow);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Eyebrows(),
+        SizedBox(height: 12),
+        SizedBox(
+          height: _liveHeight,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              for (int i = 0; i < _barCount; i++) ...[
+                Expanded(
+                  child: AnimatedContainer(
+                    duration:
+                        const Duration(milliseconds: kBarTransitionMs),
+                    curve: Curves.linear,
+                    height: _segmentHeight(i, litIndex),
+                    decoration: BoxDecoration(
+                      color: _segmentColor(i, litIndex, inBand),
+                      borderRadius: BorderRadius.circular(_barRadius),
+                      boxShadow: _segmentShadow(i, litIndex, inBand),
+                    ),
+                  ),
+                ),
+                if (i < _barCount - 1) const SizedBox(width: _columnGap),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
-class _BarDescriptor {
-  const _BarDescriptor({
-    required this.color,
-    required this.height,
-    required this.shadow,
-  });
-  final Color color;
-  final double height;
-  final List<BoxShadow> shadow;
+class _Eyebrows extends StatelessWidget {
+  const _Eyebrows();
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(
+      fontSize: SsFontSize.metaLg,
+      fontWeight: FontWeight.w600,
+      color: SsColors.inkSoft,
+      letterSpacing: SsFontSize.metaLg * SsTracking.kickerXl,
+    );
+    return const Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text('SHALLOW', style: style),
+        Text('STEEP', style: style),
+      ],
+    );
+  }
 }

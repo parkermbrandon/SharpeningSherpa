@@ -259,50 +259,70 @@ class _SharpenScreenState extends ConsumerState<SharpenScreen>
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: SsSpacing.s5_5),
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                if (_isLost) const _LostConnBanner(),
-                const SizedBox(height: 12),
-                SsArcDial(
-                  currentDeg: smoothed,
-                  targetDeg: target,
-                  toleranceDeg: kToleranceDeg,
-                  rawDeg: raw,
-                  state: state,
-                  onTap: _isLost ? null : _togglePause,
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              if (_isLost)
+                const Padding(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: SsSpacing.s4_5),
+                  child: _LostConnBanner(),
                 ),
-                const SizedBox(height: 20),
-                SsGlanceBar(
-                  currentDeg: smoothed,
-                  targetDeg: target,
-                  toleranceDeg: kToleranceDeg,
-                  state: state,
+              const SizedBox(height: 4),
+              Expanded(
+                child: Column(
+                  children: [
+                    SsArcDial(
+                      currentDeg: smoothed,
+                      targetDeg: target,
+                      toleranceDeg: kToleranceDeg,
+                      rawDeg: raw,
+                      state: state,
+                      onTap: _isLost ? null : _togglePause,
+                    ),
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: SsSpacing.s5_5),
+                      child: SsGlanceBar(
+                        currentDeg: smoothed,
+                        targetDeg: target,
+                        toleranceDeg: kToleranceDeg,
+                        state: state,
+                      ),
+                    ),
+                    const Spacer(),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                _StatsRow(
+              ),
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: SsSpacing.s4_5),
+                child: _StatsRow(
                   target: target,
                   elapsed: _clock.elapsed(DateTime.now()),
                 ),
-                const Spacer(),
-                _ActionRow(
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: SsSpacing.s4_5),
+                child: _ActionRow(
                   isPaused: _isPaused,
                   isLost: _isLost,
                   onPauseResume: _togglePause,
                   onEnd: () => context.go(AppRoutes.home),
                 ),
-                const SizedBox(height: 24),
-              ],
-            ),
-            if (_isPaused && !_isLost)
-              Positioned.fill(
-                child: Center(child: _ResumeOverlay(onResume: _togglePause)),
               ),
-          ],
-        ),
+              const SizedBox(height: 28),
+            ],
+          ),
+          if (_isPaused && !_isLost)
+            Positioned.fill(
+              child: Center(child: _ResumeOverlay(onResume: _togglePause)),
+            ),
+        ],
       ),
     );
   }

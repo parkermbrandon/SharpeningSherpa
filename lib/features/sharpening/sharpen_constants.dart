@@ -26,7 +26,14 @@ const Duration kLostConnSampleGap = Duration(seconds: 2);
 /// at the band boundary from rattling the user's hand.
 const Duration kHapticDebounce = Duration(milliseconds: 500);
 
-/// Color-transition duration on band changes — dial needle, status text,
-/// glance-bar lit bar. Fast enough to feel responsive, slow enough not to
-/// strobe at the boundary.
+/// Color-transition duration on band changes — dial needle, status text.
+/// Fast enough to feel responsive, slow enough not to strobe at the
+/// boundary. Slightly longer than the glance bar's 90 ms because the
+/// dial-color change carries more visual weight and benefits from a
+/// touch of damping.
 const int kBandTransitionMs = 120;
+
+/// Glance-bar `AnimatedContainer` duration for background + height
+/// transitions. Matches `09-sharpen.html`'s
+/// `transition: background 90ms linear, height 90ms linear`.
+const int kBarTransitionMs = 90;

@@ -10,23 +10,27 @@ import '../tokens.dart';
 /// state, not derived inside the dial.
 enum SsDialState { inBand, tooSteep, tooShallow, paused, lost }
 
-/// Half-circle bevel-angle gauge — the centerpiece of the live Sharpen
-/// view. Draws an outer arc spanning `minDeg`–`maxDeg`, major + minor
-/// ticks, the tolerance band as a tinted arc segment, a target marker,
-/// and a needle at `currentDeg`. Numeric readout and status-line text
-/// render below the arc.
+/// Bevel-angle gauge — the centerpiece of the live Sharpen view. Wraps
+/// a [CustomPainter] that draws a 240° arc dial (5°–35° display range
+/// mapped onto a sweep from `-210°` to `+30°` in canvas coordinates),
+/// tolerance band, target marker, tick marks with numeric labels, and a
+/// triangular needle with a hollow hub. A LIVE BEVEL eyebrow + big
+/// numeric readout + status line are overlaid on top of the arc.
+///
+/// Geometry mirrors `design/screens/09-sharpen.html`'s SVG verbatim
+/// (logical 374×260 canvas, arc center at (187, 220), radius 150).
+/// The painter scales the logical canvas uniformly to fit whatever
+/// width the parent allocates; the dial preserves its 374:260 aspect
+/// ratio.
 ///
 /// Smoothing split (per `design/translation-notes.md` § 09):
-///   - [currentDeg] — smoothed value, drives the needle position so it
-///     doesn't twitch.
-///   - [rawDeg] — raw value, drives the magnitude shown on the status
-///     line ("TOO STEEP +N.N°") so the user gets fast deviation feedback.
-///   - [state] — also derived from raw by the parent, drives color.
+///   - [currentDeg] — smoothed value, drives needle position.
+///   - [rawDeg] — raw value, drives status-line delta magnitude.
+///   - [state] — derived from raw by the parent, drives color.
 ///
 /// Tap-to-pause: when [onTap] is provided, taps anywhere on the dial
-/// fire it. The parent uses this to toggle pause. While `state` is
-/// [SsDialState.lost] the parent should pass `null` (or a no-op) for
-/// [onTap] — see kickoff §4 "Tap-dial while _isLost: inert".
+/// fire it. Pass `null` while `state == SsDialState.lost` to make the
+/// dial inert.
 class SsArcDial extends StatelessWidget {
   const SsArcDial({
     super.key,
@@ -35,29 +39,30 @@ class SsArcDial extends StatelessWidget {
     required this.toleranceDeg,
     required this.rawDeg,
     required this.state,
-    this.minDeg = 5,
-    this.maxDeg = 35,
     this.onTap,
   });
 
-  /// Smoothed angle — the needle is drawn at this value.
   final double currentDeg;
-
-  /// Configured target angle from the knife profile.
   final double targetDeg;
-
-  /// Configured tolerance half-width (`kToleranceDeg`).
   final double toleranceDeg;
-
-  /// Raw, un-smoothed reading — used only for the status-line magnitude.
   final double rawDeg;
-
   final SsDialState state;
-  final double minDeg;
-  final double maxDeg;
-
-  /// Tap handler. The parent owns pause toggling.
   final VoidCallback? onTap;
+
+  // Logical-canvas constants from 09-sharpen.html.
+  static const double _logicalW = 374;
+  static const double _logicalH = 260;
+  static const double _arcCx = 187;
+  static const double _arcCy = 220;
+  static const double _arcR = 150;
+  static const double _startDeg = -210;
+  static const double _endDeg = 30;
+  static const double _minRead = 5;
+  static const double _maxRead = 35;
+
+  // Vertical offset of the readout block from the top of the dial,
+  // measured in logical pixels (matches `top: 130` in the prototype).
+  static const double _readoutTop = 130;
 
   @override
   Widget build(BuildContext context) {
@@ -66,40 +71,47 @@ class SsArcDial extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: AspectRatio(
-        // Half-circle dial = 2:1 width:height. Reserve room beneath for
-        // the readout + status line; the painter only consumes the upper
-        // half, so we add a fixed gap below.
-        aspectRatio: 2,
-        child: Column(
-          children: [
-            Expanded(
-              child: TweenAnimationBuilder<Color?>(
-                duration: const Duration(milliseconds: kBandTransitionMs),
-                tween: ColorTween(end: accentColor),
-                builder: (context, animatedColor, _) {
-                  return CustomPaint(
-                    size: Size.infinite,
-                    painter: _ArcDialPainter(
+        aspectRatio: _logicalW / _logicalH,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final scale = constraints.maxWidth / _logicalW;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: TweenAnimationBuilder<Color?>(
+                    duration:
+                        const Duration(milliseconds: kBandTransitionMs),
+                    tween: ColorTween(end: accentColor),
+                    builder: (context, animatedColor, _) {
+                      return CustomPaint(
+                        size: Size.infinite,
+                        painter: _ArcDialPainter(
+                          currentDeg: currentDeg,
+                          targetDeg: targetDeg,
+                          toleranceDeg: toleranceDeg,
+                          needleColor: animatedColor ?? accentColor,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Positioned(
+                  top: _readoutTop * scale,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    child: _Readout(
                       currentDeg: currentDeg,
+                      rawDeg: rawDeg,
                       targetDeg: targetDeg,
-                      toleranceDeg: toleranceDeg,
-                      minDeg: minDeg,
-                      maxDeg: maxDeg,
-                      needleColor: animatedColor ?? accentColor,
+                      state: state,
+                      scale: scale,
                     ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 12),
-            _Readout(currentDeg: currentDeg),
-            const SizedBox(height: 6),
-            _StatusLine(
-              state: state,
-              rawDeg: rawDeg,
-              targetDeg: targetDeg,
-            ),
-          ],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -121,95 +133,154 @@ class SsArcDial extends StatelessWidget {
 }
 
 class _Readout extends StatelessWidget {
-  const _Readout({required this.currentDeg});
+  const _Readout({
+    required this.currentDeg,
+    required this.rawDeg,
+    required this.targetDeg,
+    required this.state,
+    required this.scale,
+  });
+
   final double currentDeg;
+  final double rawDeg;
+  final double targetDeg;
+  final SsDialState state;
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
-    final text = currentDeg.toStringAsFixed(1);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.end,
+    final inBand = state == SsDialState.inBand;
+    final isDimmed =
+        state == SsDialState.paused || state == SsDialState.lost;
+    final numberColor = isDimmed
+        ? SsColors.inkMuted
+        : (inBand ? SsColors.ink : SsColors.signalBad);
+    final degreeColor = isDimmed
+        ? SsColors.inkMuted
+        : (inBand ? SsColors.inkMuted : SsColors.signalBad);
+
+    final dev = rawDeg - targetDeg;
+    final magnitude = dev.abs().toStringAsFixed(1);
+    final sign = dev >= 0 ? '+' : '−';
+    String label;
+    Color labelColor;
+    switch (state) {
+      case SsDialState.inBand:
+        label = 'IN BAND';
+        labelColor = SsColors.signalGood;
+      case SsDialState.tooSteep:
+        label = 'TOO STEEP';
+        labelColor = SsColors.signalBad;
+      case SsDialState.tooShallow:
+        label = 'TOO SHALLOW';
+        labelColor = SsColors.signalBad;
+      case SsDialState.paused:
+        label = 'PAUSED';
+        labelColor = SsColors.inkMuted;
+      case SsDialState.lost:
+        label = 'CONNECTION LOST';
+        labelColor = SsColors.signalBad;
+    }
+
+    // Sizes from the prototype, scaled to the live canvas.
+    final eyebrowSize = 11 * scale;
+    final numberSize = 76 * scale;
+    final degreeSize = 26 * scale;
+    final statusSize = 13 * scale;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          text,
+          'LIVE BEVEL',
           style: TextStyle(
-            fontSize: SsFontSize.num2xl,
+            fontSize: eyebrowSize,
             fontWeight: FontWeight.w600,
-            color: SsColors.ink,
-            fontFamily: SsFontFamily.mono,
-            fontFeatures: SsFontFamily.monoFeatures,
+            color: SsColors.inkMuted,
             letterSpacing: SsTracking.absoluteFor(
-                SsTracking.tight3, SsFontSize.num2xl),
+                SsTracking.kickerXl, eyebrowSize),
             height: 1.0,
           ),
         ),
-        const SizedBox(width: 4),
-        const Padding(
-          padding: EdgeInsets.only(bottom: 12),
-          child: Text(
-            '°',
-            style: TextStyle(
-              fontSize: SsFontSize.h2,
-              color: SsColors.inkMuted,
-              fontFamily: SsFontFamily.mono,
-            ),
-          ),
+        SizedBox(height: 4 * scale),
+        TweenAnimationBuilder<Color?>(
+          duration: const Duration(milliseconds: kBandTransitionMs),
+          tween: ColorTween(end: numberColor),
+          builder: (context, animatedNum, _) {
+            return TweenAnimationBuilder<Color?>(
+              duration: const Duration(milliseconds: kBandTransitionMs),
+              tween: ColorTween(end: degreeColor),
+              builder: (context, animatedDeg, _) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      currentDeg.toStringAsFixed(1),
+                      style: TextStyle(
+                        fontSize: numberSize,
+                        fontWeight: FontWeight.w500,
+                        color: animatedNum ?? numberColor,
+                        fontFamily: SsFontFamily.mono,
+                        fontFeatures: SsFontFamily.monoFeatures,
+                        letterSpacing: SsTracking.absoluteFor(
+                            SsTracking.displayLg, numberSize),
+                        height: 1.0,
+                      ),
+                    ),
+                    SizedBox(width: 4 * scale),
+                    Text(
+                      '°',
+                      style: TextStyle(
+                        fontSize: degreeSize,
+                        color: animatedDeg ?? degreeColor,
+                        fontFamily: SsFontFamily.mono,
+                        height: 1.0,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+        SizedBox(height: 4 * scale),
+        TweenAnimationBuilder<Color?>(
+          duration: const Duration(milliseconds: kBandTransitionMs),
+          tween: ColorTween(end: labelColor),
+          builder: (context, animatedLabelColor, _) {
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: statusSize,
+                    fontWeight: FontWeight.w600,
+                    color: animatedLabelColor ?? labelColor,
+                    letterSpacing: SsTracking.absoluteFor(
+                        SsTracking.kickerTight, statusSize),
+                  ),
+                ),
+                SizedBox(width: 8 * scale),
+                Text(
+                  '$sign$magnitude°',
+                  style: TextStyle(
+                    fontSize: statusSize,
+                    fontWeight: FontWeight.w500,
+                    color: SsColors.inkMuted,
+                    fontFamily: SsFontFamily.mono,
+                    fontFeatures: SsFontFamily.monoFeatures,
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ],
-    );
-  }
-}
-
-class _StatusLine extends StatelessWidget {
-  const _StatusLine({
-    required this.state,
-    required this.rawDeg,
-    required this.targetDeg,
-  });
-  final SsDialState state;
-  final double rawDeg;
-  final double targetDeg;
-
-  @override
-  Widget build(BuildContext context) {
-    final dev = rawDeg - targetDeg;
-    final magnitude = dev.abs().toStringAsFixed(1);
-    String text;
-    Color color;
-    switch (state) {
-      case SsDialState.inBand:
-        text = 'IN BAND';
-        color = SsColors.signalGood;
-      case SsDialState.tooSteep:
-        text = 'TOO STEEP +$magnitude°';
-        color = SsColors.signalBad;
-      case SsDialState.tooShallow:
-        // Real minus sign U+2212, not a hyphen — matches design copy.
-        text = 'TOO SHALLOW −$magnitude°';
-        color = SsColors.signalBad;
-      case SsDialState.paused:
-        text = 'PAUSED';
-        color = SsColors.inkMuted;
-      case SsDialState.lost:
-        text = 'CONNECTION LOST';
-        color = SsColors.signalBad;
-    }
-    return TweenAnimationBuilder<Color?>(
-      duration: const Duration(milliseconds: kBandTransitionMs),
-      tween: ColorTween(end: color),
-      builder: (context, animatedColor, _) {
-        return Text(
-          text,
-          style: TextStyle(
-            fontSize: SsFontSize.label,
-            fontWeight: FontWeight.w700,
-            color: animatedColor ?? color,
-            letterSpacing: SsTracking.absoluteFor(
-                SsTracking.kicker, SsFontSize.label),
-          ),
-        );
-      },
     );
   }
 }
@@ -219,119 +290,175 @@ class _ArcDialPainter extends CustomPainter {
     required this.currentDeg,
     required this.targetDeg,
     required this.toleranceDeg,
-    required this.minDeg,
-    required this.maxDeg,
     required this.needleColor,
   });
 
   final double currentDeg;
   final double targetDeg;
   final double toleranceDeg;
-  final double minDeg;
-  final double maxDeg;
   final Color needleColor;
 
-  /// Map a degrees value to its on-canvas radial angle. The dial is a
-  /// half-circle: `minDeg` is at the left (canvas pi), `maxDeg` is at
-  /// the right (canvas 0). Linear interpolation in between.
-  double _angleForDeg(double deg) {
-    final t = ((deg - minDeg) / (maxDeg - minDeg)).clamp(0.0, 1.0);
-    return math.pi - t * math.pi;
+  // Logical canvas constants (kept in sync with [SsArcDial]).
+  static const double _logicalW = SsArcDial._logicalW;
+  static const double _arcCx = SsArcDial._arcCx;
+  static const double _arcCy = SsArcDial._arcCy;
+  static const double _arcR = SsArcDial._arcR;
+  static const double _startDeg = SsArcDial._startDeg;
+  static const double _endDeg = SsArcDial._endDeg;
+  static const double _minRead = SsArcDial._minRead;
+  static const double _maxRead = SsArcDial._maxRead;
+
+  /// Map a bevel-angle reading to its canvas radial angle (degrees).
+  double _angToDeg(double a) {
+    return _startDeg +
+        ((a - _minRead) / (_maxRead - _minRead)) * (_endDeg - _startDeg);
+  }
+
+  /// Polar → cartesian. [deg] is in canvas degrees (0 = right, increasing
+  /// clockwise because the canvas y-axis points down).
+  Offset _polar(double deg, double r) {
+    final rad = deg * math.pi / 180.0;
+    return Offset(_arcCx + math.cos(rad) * r, _arcCy + math.sin(rad) * r);
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    // The painter draws into a half-circle whose flat side is the bottom
-    // of the canvas. Center is bottom-middle, radius fills the height.
-    final center = Offset(size.width / 2, size.height);
-    final radius = math.min(size.width / 2, size.height) - 4;
-    final rect = Rect.fromCircle(center: center, radius: radius);
+    // Uniformly scale the canvas so logical-pixel coords (374-wide)
+    // map onto the allocated paint area.
+    final scale = size.width / _logicalW;
+    canvas.save();
+    canvas.scale(scale);
 
-    // Tolerance band — filled arc segment at signalGood @ 12% alpha.
-    final bandStart = _angleForDeg(targetDeg + toleranceDeg);
-    final bandEnd = _angleForDeg(targetDeg - toleranceDeg);
-    // arcTo expects a positive sweep for clockwise drawing. Our
-    // _angleForDeg maps higher degrees to smaller canvas angles, so the
-    // start angle is numerically smaller than the end angle (e.g.
-    // target=20, tol=1 → bandStart≈π·(15/30)·... → smaller; bandEnd → larger).
-    // Canvas Y is flipped, but we render with the sweep direction the
-    // arithmetic gives us (positive sweep, drawn clockwise on screen).
-    final bandPath = Path()
-      ..moveTo(center.dx, center.dy)
-      ..arcTo(rect, bandStart, bandEnd - bandStart, false)
-      ..close();
-    canvas.drawPath(
-      bandPath,
-      Paint()..color = SsColors.signalGood.withValues(alpha: 0.12),
-    );
+    _drawBackgroundArc(canvas);
+    _drawToleranceBand(canvas);
+    _drawTicks(canvas);
+    _drawTickLabels(canvas);
+    _drawTargetMarker(canvas);
+    _drawNeedle(canvas);
+    _drawHub(canvas);
 
-    // Outer arc — hairline2 stroke, half-circle from minDeg to maxDeg.
-    final outer = Paint()
+    canvas.restore();
+  }
+
+  void _drawBackgroundArc(Canvas canvas) {
+    final rect = Rect.fromCircle(
+        center: const Offset(_arcCx, _arcCy), radius: _arcR);
+    final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
-      ..color = SsColors.hairline2;
-    canvas.drawArc(rect, math.pi, math.pi, false, outer);
-
-    // Major ticks at {10, 15, 20, 25, 30} — ink, 8 px long.
-    final majorPaint = Paint()
-      ..color = SsColors.ink
-      ..strokeWidth = 1.5;
-    for (final deg in const [10, 15, 20, 25, 30]) {
-      _drawTick(canvas, center, radius, deg.toDouble(), 8, majorPaint);
-    }
-
-    // Minor ticks at the half-step intermediates — inkMuted, 5 px long.
-    final minorPaint = Paint()
-      ..color = SsColors.inkMuted
-      ..strokeWidth = 1;
-    for (final deg in const [7.5, 12.5, 17.5, 22.5, 27.5, 32.5]) {
-      _drawTick(canvas, center, radius, deg, 5, minorPaint);
-    }
-
-    // Target marker — short thick steel-deep line at targetDeg.
-    final targetPaint = Paint()
-      ..color = SsColors.steelDeep
-      ..strokeWidth = 3;
-    _drawTick(canvas, center, radius, targetDeg, 12, targetPaint);
-
-    // Needle — 3 px from center to perimeter at currentDeg.
-    final needleAngle = _angleForDeg(currentDeg);
-    final needleEnd = Offset(
-      center.dx + radius * math.cos(needleAngle),
-      center.dy - radius * math.sin(needleAngle),
-    );
-    final needlePaint = Paint()
-      ..color = needleColor
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(center, needleEnd, needlePaint);
-
-    // Hub — small filled circle anchoring the needle.
-    canvas.drawCircle(
-      center,
-      4,
-      Paint()..color = needleColor,
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.round
+      ..color = SsColors.ink07;
+    canvas.drawArc(
+      rect,
+      _startDeg * math.pi / 180,
+      (_endDeg - _startDeg) * math.pi / 180,
+      false,
+      paint,
     );
   }
 
-  void _drawTick(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    double deg,
-    double length,
-    Paint paint,
-  ) {
-    final a = _angleForDeg(deg);
-    final inner = Offset(
-      center.dx + (radius - length) * math.cos(a),
-      center.dy - (radius - length) * math.sin(a),
+  void _drawToleranceBand(Canvas canvas) {
+    final rect = Rect.fromCircle(
+        center: const Offset(_arcCx, _arcCy), radius: _arcR);
+    final bandLo = _angToDeg(targetDeg - toleranceDeg);
+    final bandHi = _angToDeg(targetDeg + toleranceDeg);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.round
+      ..color = SsColors.signalGoodTint;
+    canvas.drawArc(
+      rect,
+      bandLo * math.pi / 180,
+      (bandHi - bandLo) * math.pi / 180,
+      false,
+      paint,
     );
-    final outer = Offset(
-      center.dx + radius * math.cos(a),
-      center.dy - radius * math.sin(a),
+  }
+
+  void _drawTicks(Canvas canvas) {
+    final majorPaint = Paint()
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..color = SsColors.ink55;
+    final minorPaint = Paint()
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round
+      ..color = SsColors.ink18;
+
+    for (int a = _minRead.toInt(); a <= _maxRead.toInt(); a++) {
+      final isMajor = a % 5 == 0;
+      final d = _angToDeg(a.toDouble());
+      final inner = _polar(d, _arcR - (isMajor ? 14 : 7));
+      final outer = _polar(d, _arcR);
+      canvas.drawLine(inner, outer, isMajor ? majorPaint : minorPaint);
+    }
+  }
+
+  void _drawTickLabels(Canvas canvas) {
+    const labels = [5, 10, 15, 20, 25, 30, 35];
+    final targetRounded = targetDeg.round();
+    for (final a in labels) {
+      final isTarget = a == targetRounded;
+      final p = _polar(_angToDeg(a.toDouble()), _arcR - 30);
+      final tp = TextPainter(
+        text: TextSpan(
+          text: '$a',
+          style: TextStyle(
+            fontFamily: SsFontFamily.mono,
+            fontFeatures: SsFontFamily.monoFeatures,
+            fontSize: 10,
+            fontWeight: isTarget ? FontWeight.w700 : FontWeight.w500,
+            color: isTarget ? SsColors.steelDeep : SsColors.ink42,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+      )..layout();
+      tp.paint(
+        canvas,
+        Offset(p.dx - tp.width / 2, p.dy + 4 - tp.height / 2),
+      );
+    }
+  }
+
+  void _drawTargetMarker(Canvas canvas) {
+    final d = _angToDeg(targetDeg);
+    final start = _polar(d, _arcR + 12);
+    final end = _polar(d, _arcR - 28);
+    final dot = _polar(d, _arcR + 18);
+    final linePaint = Paint()
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round
+      ..color = SsColors.steelDeep;
+    canvas.drawLine(start, end, linePaint);
+    canvas.drawCircle(dot, 4, Paint()..color = SsColors.steelDeep);
+  }
+
+  void _drawNeedle(Canvas canvas) {
+    final d = _angToDeg(currentDeg);
+    final tip = _polar(d, _arcR + 4);
+    final base1 = _polar(d + 90, 8);
+    final base2 = _polar(d - 90, 8);
+    final path = Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(base1.dx, base1.dy)
+      ..lineTo(base2.dx, base2.dy)
+      ..close();
+    canvas.drawPath(path, Paint()..color = needleColor);
+  }
+
+  void _drawHub(Canvas canvas) {
+    const center = Offset(_arcCx, _arcCy);
+    canvas.drawCircle(center, 14, Paint()..color = SsColors.surface);
+    canvas.drawCircle(
+      center,
+      14,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = needleColor,
     );
-    canvas.drawLine(inner, outer, paint);
   }
 
   @override
@@ -339,7 +466,5 @@ class _ArcDialPainter extends CustomPainter {
       oldDelegate.currentDeg != currentDeg ||
       oldDelegate.targetDeg != targetDeg ||
       oldDelegate.toleranceDeg != toleranceDeg ||
-      oldDelegate.minDeg != minDeg ||
-      oldDelegate.maxDeg != maxDeg ||
       oldDelegate.needleColor != needleColor;
 }
