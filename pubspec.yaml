@@ -37,6 +37,7 @@ dependencies:
   flutter_riverpod: ^2.6.1
   go_router: ^17.2.3
   flutter_blue_plus: ^2.3.2
+  wakelock_plus: ^1.6.0
   freezed_annotation: ^3.1.0
   json_annotation: ^4.11.0
   # TODO(turn-2): drift: ^x.y.z  — local persistence (SQLite ORM)
